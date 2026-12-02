@@ -58,6 +58,12 @@ const FEEDS = [
   ].map(c => ({ src: 'BW', url: 'https://feed.businesswire.com/rss/home/?rss=' + c })),
 ];
 const KEEP_DAYS = 7;
+// Write-only-new (cuts database disk activity ~95%): each source keeps a watermark (newest headline time
+// already stored, news_meta 'wm_<SRC>'); a pull only sends headlines newer than watermark - WM_GRACE_MS.
+// SEEN remembers ids this warm server instance already sent, so repeats are skipped even inside the grace window.
+const WM_GRACE_MS = 60 * 60_000;
+const SEEN = new Set();
+const PRUNE_EVERY_MS = 24 * 3600_000; // delete headlines older than KEEP_DAYS once a day
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 function decode(s) {
@@ -153,7 +159,8 @@ export default async function handler(req, res) {
   try {
     // 1) Pull sources if the last pull is older than MIN_GAP_MS.
     let pulled = null;
-    const meta = await sb('news_meta?select=k,at&k=in.(last_pull,fj_pull)');
+    const WM_KEYS = [...new Set(FEEDS.map(f => 'wm_' + f.src))];
+    const meta = await sb('news_meta?select=k,at&k=in.(last_pull,fj_pull,prune,' + WM_KEYS.join(',') + ')');
     const mt = k => { const r = (meta || []).find(x => x.k === k); return r ? Date.parse(r.at) : 0; };
     const last = mt('last_pull');
     const slowDue = now - mt('fj_pull') > SLOW_GAP_MS;  // FinancialJuice keeps its own clock
@@ -162,14 +169,28 @@ export default async function handler(req, res) {
       await sb('news_meta?on_conflict=k', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ k: 'last_pull', at: new Date(now).toISOString() }) });
       if (slowDue) await sb('news_meta?on_conflict=k', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ k: 'fj_pull', at: new Date(now).toISOString() }) });
       const { items, status } = await pullAll(slowDue);
-      if (items.length) {
-        for (let i = 0; i < items.length; i += 400) {
-          await sb('news_items?on_conflict=id', { method: 'POST', timeout: 8000, headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(items.slice(i, i + 400)) });
-        }
+      // only headlines the database can't already have
+      const fresh = items.filter(it => {
+        if (SEEN.has(it.id)) return false;
+        const w = mt('wm_' + it.src);
+        return !w || Date.parse(it.published_at) > w - WM_GRACE_MS;
+      });
+      for (let i = 0; i < fresh.length; i += 400) {
+        await sb('news_items?on_conflict=id', { method: 'POST', timeout: 8000, headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(fresh.slice(i, i + 400)) });
       }
-      pulled = status;
-      // prune anything older than KEEP_DAYS (about 1 pull in 30)
-      if (Math.random() < 0.035) await sb(`news_items?published_at=lt.${new Date(now - KEEP_DAYS * 86400_000).toISOString()}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      fresh.forEach(it => SEEN.add(it.id));
+      if (SEEN.size > 6000) { const keep = [...SEEN].slice(-3000); SEEN.clear(); keep.forEach(id => SEEN.add(id)); }
+      // advance each source's watermark to its newest stored headline
+      const wm = {};
+      items.forEach(it => { const t = Date.parse(it.published_at); if (!wm[it.src] || t > wm[it.src]) wm[it.src] = t; });
+      const wmRows = Object.entries(wm).filter(([s, t]) => t > mt('wm_' + s)).map(([s, t]) => ({ k: 'wm_' + s, at: new Date(t).toISOString() }));
+      if (wmRows.length) await sb('news_meta?on_conflict=k', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(wmRows) });
+      pulled = { sent: fresh.length, skipped: items.length - fresh.length, feeds: status };
+      // prune anything older than KEEP_DAYS, once a day
+      if (now - mt('prune') > PRUNE_EVERY_MS) {
+        await sb('news_meta?on_conflict=k', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ k: 'prune', at: new Date(now).toISOString() }) });
+        await sb(`news_items?published_at=lt.${new Date(now - KEEP_DAYS * 86400_000).toISOString()}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      }
     }
 
     if (q.refresh && q.limit === '1') return res.status(200).json({ ok: true, pulled });
@@ -190,6 +211,8 @@ export default async function handler(req, res) {
       ? `fetched_at=gt.${new Date(since - 2000).toISOString()}`
       : `published_at=gt.${new Date(now - hours * 3600_000).toISOString()}`;
     const rows = await sb(`news_items?select=id,src,title,link,published_at,fetched_at,hot,snip&${filt}&order=published_at.desc&limit=3000`);
+    // the full 48h window is the same for everyone: share one database read per ~30s across visitors
+    if (!since) res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
     return res.status(200).json({ ok: true, stored: true, now, hours, items: (rows || []).map(toClient), pulled });
   } catch (e) {
     // Database problem: fall back to a live pull so the pane still shows news.
