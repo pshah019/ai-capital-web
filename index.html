@@ -3977,7 +3977,8 @@ function render(fresh){
   const st=$('fjstat'); if(st) st.textContent=lastOk?'· '+(mode==='api'?'48h live · search 7d · ':'')+'updated '+hhmm(lastOk):'';
 }
 async function pollApi(){
-  const r=await fetch(API+(since?'?since='+since:''),{cache:'no-store'}); const j=await r.json();
+  const ac=new AbortController(), to=setTimeout(()=>ac.abort(),8000); // never hang on a slow server/database
+  let j; try{ const r=await fetch(API+(since?'?since='+since:''),{cache:'no-store',signal:ac.signal}); j=await r.json(); } finally{ clearTimeout(to); }
   if(!j||!j.ok||!Array.isArray(j.items)) throw new Error('api');
   if(!since&&!j.items.length&&!j.stored) throw new Error('empty');
   const fresh=add(j.items, !!lastOk); since=j.stored?(j.now||Date.now()):0; lastOk=Date.now();
@@ -3989,8 +3990,12 @@ async function pollRss(){
   const list=its.map(n=>{ const g=x=>(n.querySelector(x)||{}).textContent||''; const title=g('title').replace(/^FinancialJuice:\s*/i,'').trim(); return {id:'FJ:'+(g('guid')||title),src:'FJ',title,link:g('link'),t:Date.parse(g('pubDate'))||Date.now(),hot:/^(breaking|urgent)\b|\bbreaking:/i.test(title),snip:''}; });
   const fresh=add(list, !!lastOk); lastOk=Date.now(); render(fresh);
 }
+let apiRetry=0;
 async function tick(){
-  if(mode==='api'){ try{ await pollApi(); return; }catch(e){ if(items.length) return; mode='rss'; } }
+  if(mode!=='api'&&Date.now()>apiRetry){ // fell back earlier: try the news server again every 2 minutes
+    try{ since=0; await pollApi(); mode='api'; const fb=$('financialjuice-news-widget-container'); if(fb) fb.innerHTML=''; return; }catch(e){ apiRetry=Date.now()+120000; }
+  }
+  if(mode==='api'){ try{ await pollApi(); return; }catch(e){ if(items.length) return; mode='rss'; apiRetry=Date.now()+120000; } }
   if(mode==='rss'){ try{ await pollRss(); return; }catch(e){ if(!items.length) fallback(); } }
 }
 function setTk(x){ tk=(tk===x)?'':x; const l=$('fjlist'); render(); if(l) l.scrollTop=0; }
