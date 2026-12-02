@@ -164,7 +164,7 @@ export default async function handler(req, res) {
       const { items, status } = await pullAll(slowDue);
       if (items.length) {
         for (let i = 0; i < items.length; i += 400) {
-          await sb('news_items?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(items.slice(i, i + 400)) });
+          await sb('news_items?on_conflict=id', { method: 'POST', timeout: 8000, headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(items.slice(i, i + 400)) });
         }
       }
       pulled = status;
