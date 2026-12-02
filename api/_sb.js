@@ -14,10 +14,14 @@ export function sbHeaders(extra) {
   return { ...h, ...(extra || {}) };
 }
 
+// Every database call gives up after a few seconds (default 4s) so a slow or unhealthy Supabase
+// never makes a visitor wait: callers fall back to live data instead.
 export async function sb(path, opts = {}) {
+  const { timeout = 4000, ...rest } = opts;
   const r = await fetch(SB_URL + '/rest/v1/' + path, {
-    ...opts,
-    headers: sbHeaders({ 'Content-Type': 'application/json', ...(opts.headers || {}) }),
+    ...rest,
+    signal: rest.signal || AbortSignal.timeout(timeout),
+    headers: sbHeaders({ 'Content-Type': 'application/json', ...(rest.headers || {}) }),
   });
   const text = await r.text();
   if (!r.ok) throw new Error(`supabase ${r.status}: ${text.slice(0, 240)}`);
