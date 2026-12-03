@@ -3978,7 +3978,7 @@ function render(fresh){
 }
 async function pollApi(){
   const ac=new AbortController(), to=setTimeout(()=>ac.abort(),8000); // never hang on a slow server/database
-  let j; try{ const r=await fetch(API+(since?'?since='+since:''),{cache:'no-store',signal:ac.signal}); j=await r.json(); } finally{ clearTimeout(to); }
+  let j; try{ const r=await fetch(API+(since?'?since='+Math.floor(since/30000)*30000:''),{cache:'no-store',signal:ac.signal}) /* rounded so every visitor's poll hits the same edge-cached answer */; j=await r.json(); } finally{ clearTimeout(to); }
   if(!j||!j.ok||!Array.isArray(j.items)) throw new Error('api');
   if(!since&&!j.items.length&&!j.stored) throw new Error('empty');
   const fresh=add(j.items, !!lastOk); since=j.stored?(j.now||Date.now()):0; lastOk=Date.now();
