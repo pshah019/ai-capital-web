@@ -15,6 +15,10 @@
 import { storageReady, sb } from './_sb.js';
 
 const MIN_GAP_MS = 45_000;
+// Visitors only trigger a pull when the background refresh (pg_cron ?refresh=1) is this far behind.
+// Pulls are the expensive part (every feed is downloaded and filtered even when nothing is new), so
+// they mostly come from the scheduled refresh instead of from visitor traffic.
+const VISITOR_GAP_MS = 3 * 60_000;
 const SLOW_GAP_MS = 4 * 60_000; // slow feeds (FinancialJuice) at most every 4 minutes, whatever triggers the pull
 const UA = 'Mozilla/5.0 (compatible; AIInsightsNews/1.0; +https://ai-capital-web.vercel.app)';
 const FEEDS = [
@@ -102,7 +106,7 @@ function parse(xml, src) {
 }
 
 async function getFeed(f) {
-  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 7000);
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 5000); // a slow feed can't keep the function (and its memory bill) running
   try {
     const r = await fetch(f.url, { headers: { 'User-Agent': UA, Accept: 'application/rss+xml, application/xml, text/xml, */*' }, signal: ctl.signal });
     if (!r.ok) return { src: f.src, url: f.url, err: 'HTTP ' + r.status, items: [] };
@@ -164,7 +168,7 @@ export default async function handler(req, res) {
     const mt = k => { const r = (meta || []).find(x => x.k === k); return r ? Date.parse(r.at) : 0; };
     const last = mt('last_pull');
     const slowDue = now - mt('fj_pull') > SLOW_GAP_MS;  // FinancialJuice keeps its own clock
-    if (now - last > MIN_GAP_MS || (q.refresh && now - last > 20_000)) {
+    if ((q.refresh && now - last > 20_000) || now - last > VISITOR_GAP_MS) {
       // claim the slot first so parallel requests don't all pull
       await sb('news_meta?on_conflict=k', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ k: 'last_pull', at: new Date(now).toISOString() }) });
       if (slowDue) await sb('news_meta?on_conflict=k', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ k: 'fj_pull', at: new Date(now).toISOString() }) });
@@ -212,7 +216,9 @@ export default async function handler(req, res) {
       : `published_at=gt.${new Date(now - hours * 3600_000).toISOString()}`;
     const rows = await sb(`news_items?select=id,src,title,link,published_at,fetched_at,hot,snip&${filt}&order=published_at.desc&limit=3000`);
     // the full 48h window is the same for everyone: share one database read per ~30s across visitors
-    if (!since) res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
+    // ...and polls (?since=, rounded to 30s by the page) are shared too: the first visitor's answer is cached
+    // at Vercel's edge for ~20s and served to everyone else without starting this function.
+    res.setHeader('Cache-Control', since ? 'public, s-maxage=20, stale-while-revalidate=40' : 'public, s-maxage=30, stale-while-revalidate=60');
     return res.status(200).json({ ok: true, stored: true, now, hours, items: (rows || []).map(toClient), pulled });
   } catch (e) {
     // Database problem: fall back to a live pull so the pane still shows news.
