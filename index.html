@@ -210,7 +210,7 @@ padding:10px 17px;cursor:pointer;transition:.18s}
 .trendempty{color:var(--ink-faint);font-size:12px;padding:0 4px}
 .hmcard{border:1px solid var(--card-edge);border-radius:14px;background:var(--card);overflow:hidden;margin-bottom:14px}
 .hmh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}.hmh i{font-style:normal;margin-left:auto;color:var(--ink-faint);text-transform:none;letter-spacing:0;font-size:10.5px}.hmh a{margin-left:auto;color:var(--ink-faint);text-decoration:none;text-transform:none;letter-spacing:0}.hmh a:hover{color:var(--ink)}
-.hmecon{height:520px}.hmearn{height:760px}.hmearn iframe{width:100%;height:100%;border:0;display:block;background:#0b0f19}
+.hmecon{height:520px}.hmearn{height:auto}.earnfull{height:calc(100vh - 150px);min-height:640px;border:1px solid #1f2a44;border-radius:14px;overflow:hidden;margin:14px 0}.earnfull iframe{width:100%;height:100%;border:0;display:block;background:#0b0f19}.hmearn iframe{width:100%;height:420px;transition:height .2s;border:0;display:block;background:#0b0f19}
 .fjtk{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;border:1px solid var(--card-edge);font-size:9.5px;color:#93c5fd;cursor:pointer}.fjtk:hover{border-color:#7dd3fc;color:var(--ink)}
 body.wideview .wrap{max-width:1680px}
 #view-news .wipgrid{grid-template-columns:minmax(0,1fr) 500px}
@@ -305,6 +305,7 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 <div class="rule"></div>
 <div class="tabs" id="maintabs">
 <button class="tab" data-view="news">📰 News Central</button>
+<button class="tab" data-view="earnings">📅 Earnings Calendar</button>
 <button class="tab active" data-group="ai">◆ AI / Mag 7 Webs</button>
 <button class="tab" data-view="energy">⚡ Energy Map</button>
 <button class="tab" data-view="datacenter">▣ Data Center Map</button>
@@ -481,6 +482,7 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 <footer><div><b>Curated snapshot, Dec 4, 2026</b> — <span id="dccount"></span>. Compute figures: Epoch AI (CC-BY 4.0). Not a census of every US data center: it tracks the campuses that matter for the AI build-out plus each listed operator's flagship hubs. Locations are city / county level. <b>⚡ Power tags:</b> ✓ confirmed = checked against a utility-commission, county or permit filing (or equivalent record) · per announcements = from company / utility press releases · territory only = assigned from the utility service territory the campus sits in, not yet confirmed. <b>Status:</b> operating = running (incl. partially live) · under construction · approved / permitted = zoning, permits or utility approval in hand but no vertical build · announced = deal or plan signed, no permits or construction yet. <b>⚡ Power</b> = publicly traded utilities, generators, gas suppliers and turbine / fuel-cell / storage makers tied to a campus — the local grid utility where the service territory is clear, plus disclosed supply deals (non-listed public power like TVA, co-ops and municipal utilities is left out; "not disclosed" where no public company is confirmed). <b>Public</b> = the owner / operator is listed (SoftBank-led sites count as public via SoftBank Group, Tokyo: 9984; JV sites count with their listed sponsor). Revenue = latest TTM on stockanalysis.com (mostly through Jun 30, 2026); backlog = company-reported RPO / contracted lease value (— where none is reported). <b>Overseas</b> = countries outside the US where the company has data centers, from company disclosures (hyperscalers don't publish per-country building counts, so they show the number of countries outside the US where they run a cloud region; L = leased / colocation). <b>Leased / US</b> = counts of tracked US campuses only (not every site a company uses); leased $ = total disclosed lease or capacity-contract value where public (* = compute contracts that include GPUs, not pure building leases). Sources: company releases &amp; filings, Epoch AI, llmpulse &amp; ElectricChoice trackers, DCD, CoStar, state economic-development offices. Not financial advice, investment advice, or legal advice.</div></footer>
 </div>
 
+<div id="view-earnings" class="webview" style="display:none"><div class="earnfull"><iframe id="earnfullframe" data-src="https://earnings-calendar-2026.vercel.app/" title="Earnings calendar"></iframe></div></div>
 <div id="view-news" class="webview" style="display:none">
 <p class="sub" style="margin:0 0 12px">News Central: live markets, what the news is talking about, today's economic and earnings calendars, and a searchable 7-day news feed, all in one place.</p>
 <div class="hmstrip"><div class="hmlab">Markets</div><div id="tvtape" class="hmtape"></div></div>
@@ -1411,7 +1413,7 @@ window.attachActionable=function(o){
 (function(){
 const AI=['capital','nvidia','apple','microsoft','alphabet','amazon','meta','tesla'];
 let lastAi='capital';
-function showView(v){ document.body.classList.toggle('wideview', v==='news');
+function showView(v){ document.body.classList.toggle('wideview', v==='news'||v==='earnings');
   if(!document.getElementById('view-'+v)) v='capital';
   if(AI.includes(v)) lastAi=v;
   document.querySelectorAll('#aitabs .tab').forEach(x=>x.classList.toggle('active', x.dataset.view===v));
@@ -1421,7 +1423,8 @@ function showView(v){ document.body.classList.toggle('wideview', v==='news');
   const t=document.getElementById('view-'+v); if(t) t.style.display='';
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('open'));
   document.querySelectorAll('.tip').forEach(tp=>tp.style.opacity=0);
-  if(v==='capital'){ window.dispatchEvent(new Event('resize')); }
+  if(v==='earnings'){ const ef=document.getElementById('earnfullframe'); if(ef&&!ef.getAttribute('src')) ef.src=ef.dataset.src; } // full calendar site, loaded on first open
+  else if(v==='capital'){ window.dispatchEvent(new Event('resize')); }
   else if(window.__showWeb){ window.__showWeb(v); }
   try{ history.replaceState(null,'',v==='capital'?location.pathname+location.search:'#'+v); }catch(e){}
 }
@@ -4211,5 +4214,7 @@ setInterval(renderUp,5*60e3);
 if(qi) qi.addEventListener('input',()=>render(qi.value));
 })();
 </script>
+<script>/* news-hub earnings card: the embedded calendar reports its content height so the frame fits it */
+window.addEventListener("message",function(e){if(e.origin!=="https://earnings-calendar-2026.vercel.app"||!e.data||!e.data.ecEmbedH)return;var f=document.querySelector("#earnbox iframe");if(f)f.style.height=Math.max(220,Math.min(1600,e.data.ecEmbedH))+"px";});</script>
 </body>
 </html>
