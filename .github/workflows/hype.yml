@@ -2,8 +2,9 @@ name: Hype Check refresh
 
 on:
   schedule:
-    # 3x/day: ~6 AM, noon, 5 PM Eastern (UTC times, EST)
-    - cron: '0 11,17,22 * * *'
+    # Weekdays 6:30 AM, 9 AM, 12 PM Pacific (PST = UTC-8; GitHub cron is UTC-only)
+    - cron: '30 14 * * 1-5'
+    - cron: '0 17,20 * * 1-5'
   workflow_dispatch:
 
 permissions:
