@@ -1,9 +1,8 @@
 name: Big Money Research refresh
 
+# NOTE: SEC blocks GitHub's servers (403), so the quarterly refresh runs in the
+# owner's browser via scripts/f13-browser.js (Claude scheduled task). Manual only.
 on:
-  schedule:
-    # Quarterly, a few days after the 13F filing deadline (~45 days after quarter end)
-    - cron: '0 14 17 2,5,8,11 *'
   workflow_dispatch:
 
 permissions:
