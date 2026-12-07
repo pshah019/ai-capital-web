@@ -33,7 +33,7 @@ async function chart(t) {
 
 // ---- fetch prices (small concurrency)
 const tickers = H.holdings.map(h => h[0]);
-const all = [...new Set([...tickers, ...Object.values(ETFS)])];
+const all = [...new Set([...tickers, ...Object.values(ETFS), 'VOO'])];
 const px = {};
 for (let i = 0; i < all.length; i += 4) {
   const batch = all.slice(i, i + 4);
@@ -84,7 +84,8 @@ function stats(series) {
   series.forEach((v, i) => { if (v != null && v > pk) { pk = v; pkd = dates[i]; } });
   return { d1: pct(L, at(prevDay)), wtd: pct(L, at(weekStart)), since: pct(L, at(sinceRef)), ytd: pct(L, at(yearRef)), offPeak: pct(L, pk), peakDate: pkd, spark: series.slice(-66).map(v => v == null ? null : +v.toFixed(4)) };
 }
-const fundS = stats(indexSeries(rows));
+// fund-level numbers use the real Vanguard S&P 500 ETF (VOO) price; sector numbers are weight-based estimates
+const fundS = px.VOO ? stats(dates.map(d => closeOn(px.VOO, d))) : stats(indexSeries(rows));
 const shareMap = Object.fromEntries(H.sectorShare);
 const sectors = [];
 for (const sec of [...new Set(rows.map(r => r.sec))]) {
