@@ -83,7 +83,8 @@ const items = [...map.values()].filter(x => x.p != null);
 const maxM = Math.max(1, ...items.map(x => x.m));
 for (const x of items) {
   const vol = x.m ? Math.log10(x.m + 1) / Math.log10(maxM + 1) : 0;       // how loud
-  const grow = x.m24 ? Math.max(-1, Math.min(3, (x.m - x.m24) / x.m24)) : (x.m ? 1 : 0); // how fast
+  // how fast — damped so tiny bases (1 -> 30 mentions) don't look like explosions
+  const grow = x.m ? Math.max(-1, Math.min(3, (x.m - x.m24) / Math.max(x.m24, 20))) : 0;
   const stw = x.st ? Math.max(0, 1 - (x.st - 1) / 30) : 0;
   const vx = x.vx ? Math.min(1, Math.max(0, (x.vx - 1) / 3)) : 0;
   x.hs = Math.round(Math.max(0, Math.min(100, vol * 45 + (grow + 1) / 4 * 25 + stw * 15 + vx * 15)));
