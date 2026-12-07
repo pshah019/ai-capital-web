@@ -1,0 +1,31 @@
+name: Hype Check refresh
+
+on:
+  schedule:
+    # 3x/day: ~6 AM, noon, 5 PM Eastern (UTC times, EST)
+    - cron: '0 11,17,22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hype
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node scripts/hype.mjs
+      - name: Commit data
+        run: |
+          git config user.name "hype-check-bot"
+          git config user.email "hype-check-bot@users.noreply.github.com"
+          git add hype.json hype-history.json
+          git diff --cached --quiet || (git commit -m "Hype Check data refresh" && git pull --rebase && git push)
