@@ -578,7 +578,7 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 .hys .n{font-size:14px;font-weight:600;margin-top:2px}
 .hys .m{font-size:11.5px;color:var(--ink-dim)}
 .hup{color:#34d399}.hdn{color:#f87171}
-.hyspark{display:block;width:100%!important;height:34px!important;max-height:34px;margin-top:10px}
+.hyspark{display:block;width:100%!important;height:34px!important;max-height:34px;min-height:0!important;touch-action:auto;margin-top:10px}
 .hyflag{margin-top:10px;font-size:13px;line-height:1.4;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.03);border-left:3px solid #fb923c}
 .hyflag.ok{border-left-color:#34d399}
 .hymore{display:none;margin-top:10px;font-size:12.5px;color:var(--ink-dim);line-height:1.55;border-top:1px dashed var(--line);padding-top:10px}
@@ -607,8 +607,8 @@ var HD=null,HF='all',HQ='',HS='hs',HLOADED=false;
 function $(i){return document.getElementById(i)}
 function pc(v){if(v==null)return '<span class="m">—</span>';return '<span class="'+(v>=0?'hup':'hdn')+'">'+(v>=0?'+':'')+v.toFixed(1)+'%</span>'}
 function fm(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n)}
-function lab(x){if(x.hs>=75)return['v','🔥 Viral'];if(x.chg!=null&&x.chg>=50&&x.m>=20)return['r','🚀 Rising fast'];if(x.chg!=null&&x.chg<=-25)return['c','🧊 Cooling off'];return['w','👀 On the radar']}
-function isF(x,f){if(f==='viral')return x.hs>=75;if(f==='rising')return x.chg!=null&&x.chg>=50&&x.m>=20;if(f==='ran')return x.d30!=null&&x.d30>=30;if(f==='cool')return x.chg!=null&&x.chg<=-25;return true}
+function lab(x){if(x.hs>=75)return['v','🔥 Viral'];if(x.chg!=null&&x.chg>=50&&x.m>=20&&x.m24>=10)return['r','🚀 Rising fast'];if(x.chg!=null&&x.chg<=-25)return['c','🧊 Cooling off'];return['w','👀 On the radar']}
+function isF(x,f){if(f==='viral')return x.hs>=75;if(f==='rising')return x.chg!=null&&x.chg>=50&&x.m>=20&&x.m24>=10;if(f==='ran')return x.d30!=null&&x.d30>=30;if(f==='cool')return x.chg!=null&&x.chg<=-25;return true}
 function flags(x){var o=[];
 if(x.d30!=null&&x.d30>=40)o.push('⚠️ Already up '+Math.round(x.d30)+'% in about a month. Late buyers after a run like this often get burned.');
 if(x.vx!=null&&x.vx>=2.5)o.push('📢 Trading volume is '+x.vx+'× normal. A big crowd is piling in right now.');
@@ -630,14 +630,14 @@ h+=F.length?F.map(function(f){return '<div class="hyflag">'+f+'</div>'}).join(''
 h+='<div class="hymore"><b>Price moves:</b> 1 week '+pc(x.d5)+' · 1 month '+pc(x.d30)+' · '+(x.offHi!=null?Math.abs(x.offHi)+'% off its 3-month high':'')+'<br><b>Volume:</b> '+(x.vx!=null?x.vx+'× a normal day':'—')+(x.av?' (normally ~'+fm(x.av)+' shares a day)':'')+'<br><b>What the hype score means:</b> 0 = nobody’s talking, 100 = the loudest stock online right now. A high score isn’t a buy signal. It just means lots of people are watching, which can make the stock swing hard both ways.</div>';
 h+='<span class="hytap">tap for more</span></div>';return h}
 function tiles(){var it=HD.items;if(!it.length){$('hytiles').innerHTML='';return}
-var top=it[0];var rise=it.filter(function(x){return x.chg!=null&&x.m>=20}).sort(function(a,b){return b.chg-a.chg})[0];
+var top=it[0];var rise=it.filter(function(x){return x.chg!=null&&x.m>=20&&x.m24>=10}).sort(function(a,b){return b.chg-a.chg})[0];
 var ran=it.filter(function(x){return isF(x,'ran')}).length,cool=it.filter(function(x){return isF(x,'cool')}).length;
 $('hytiles').innerHTML='<div class="hyt" data-f="viral"><div class="k">Hottest right now</div><div class="v">'+top.t+'</div><div class="s">Hype score '+top.hs+'/100</div></div>'+
 '<div class="hyt" data-f="rising"><div class="k">Fastest rising</div><div class="v">'+(rise?rise.t:'—')+'</div><div class="s">'+(rise?'Chatter ▲ '+rise.chg+'% vs yesterday':'')+'</div></div>'+
 '<div class="hyt" data-f="ran"><div class="k">Already ran up</div><div class="v">'+ran+'</div><div class="s">up 30%+ in a month</div></div>'+
 '<div class="hyt" data-f="cool"><div class="k">Cooling off</div><div class="v">'+cool+'</div><div class="s">chatter fading fast</div></div>'}
 function draw(){if(!HD)return;var it=HD.items.filter(function(x){return isF(x,HF)&&(!HQ||x.t.indexOf(HQ)===0)});
-function sk(x){var v=x[HS];if(v==null)return -1e9;if(HS==='chg'&&x.m<20)return v-1e6;return v}
+function sk(x){var v=x[HS];if(v==null)return -1e9;if(HS==='chg'&&(x.m<20||x.m24<10))return v-1e6;return v}
 it.sort(function(a,b){return sk(b)-sk(a)});
 $('hygrid').innerHTML=it.length?it.map(card).join(''):'<div class="hyempty">Nothing matches right now. Try another filter.</div>'}
 function setF(f){HF=f;[].forEach.call(document.querySelectorAll('#hybar .hych'),function(b){b.classList.toggle('on',b.getAttribute('data-f')===f)});draw()}
