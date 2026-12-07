@@ -1,0 +1,14 @@
+{
+  "asOf": "2026-12-07",
+  "written": "2026-12-07",
+  "items": [
+    {"h": "Chips did most of the damage on Monday.", "t": "Semiconductor stocks fell about 5.1% in one day, and they make up roughly 17% of a typical S&P 500 index fund. That pulled the whole fund down about 1%. On a $50,000 balance fully in an S&P 500 fund, that's about $485 in a day."},
+    {"h": "Zoom out: still up for the year.", "t": "The S&P 500 fund (tracked by the Vanguard S&P 500 ETF) is down about 7.4% from its October 6 high but still up about 5.7% since January 1. A rough patch inside a year that's still positive feels very different from a crash that erases years of gains."},
+    {"h": "Why a 'boring' index fund feels like a tech fund.", "t": "The 10 biggest companies are about 39% of a typical S&P 500 fund, and NVIDIA alone is about 8%. Add up tech, chips and communications and it's roughly 47%. When chip stocks drop, everyone with a plain index fund feels it."},
+    {"h": "The hardest-hit names are down a lot from their highs.", "t": "Among the Retirement 70, Oracle is about 62% below its peak, Intel about 61%, Applied Materials and Lam Research about 57%, NVIDIA about 45% and Micron about 44% (approximate, based on the past year's high). Chip stocks as a group are roughly 39% below their June peak."},
+    {"h": "Did big money buy the dip? Mixed.", "t": "In last quarter's filings, 21 big firms added to Intel while 8 cut. But more firms cut AMD (18) than added (8), and Broadcom was 16 cut vs 11 added. NVIDIA and Micron were basically split. Those filings are about 45 days old, so they show positioning before the latest drop."},
+    {"h": "Target-date funds are cushioning the fall.", "t": "A 2050 target-date fund (about 87-92% stocks) is estimated down about 0.8% today and around 7.3-7.6% from its peak, depending on the fund company. A 2030 fund (about half bonds) is down about 0.5% today and roughly 5.5% from its peak. More bonds means smaller swings."},
+    {"h": "Not everything fell.", "t": "Healthcare was flat to slightly up. Among the biggest companies, Meta (+4.0%), Abbott (+2.6%), Disney (+2.2%) and Microsoft (+1.9%) rose. The biggest drops were SanDisk (-11.4%), Tesla (-10.4%) and CrowdStrike (-8.2%)."},
+    {"h": "Read this with caution.", "t": "Sector, target-date and 'from peak' numbers are estimates built from fund holdings and current weights, not official fund returns. Holdings are as of September 30. This is one day of data: Wednesday and Friday's updates will show whether it was a blip or a trend."}
+  ]
+}
