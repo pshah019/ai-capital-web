@@ -485,7 +485,6 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 <div id="view-earnings" class="webview" style="display:none"><div class="earnfull"><iframe id="earnfullframe" data-src="https://earnings-calendar-2026.vercel.app/" title="Earnings calendar"></iframe></div></div>
 <div id="view-news" class="webview" style="display:none">
 <p class="sub" style="margin:0 0 12px">News Central: live markets, what the news is talking about, today's economic and earnings calendars, and a searchable 7-day news feed, all in one place.</p>
-<div class="hmstrip"><div class="hmlab">Markets</div><div id="tvtape" class="hmtape"></div></div>
 <div class="hmstrip hmtrend"><div class="hmlab">🔥 Trending in the news <i id="trendwin"></i></div><div id="trend" class="trendrow"><span class="trendempty">Reading the news…</span></div></div>
 <div class="wipgrid">
 <div class="wipmain">
@@ -4035,7 +4034,6 @@ function tvWidget(boxId,file,cfg){
   box.firstChild.appendChild(s);
 }
 function loadHome(){
-  tvWidget('tvtape','embed-widget-ticker-tape.js',{symbols:[{proName:'FOREXCOM:SPXUSD',title:'S&P 500'},{proName:'FOREXCOM:NSXUSD',title:'Nasdaq 100'},{proName:'FOREXCOM:DJI',title:'Dow'},{proName:'CAPITALCOM:VIX',title:'VIX'},{proName:'OANDA:USB10YUSD',title:'10Y T-Note'},{proName:'TVC:USOIL',title:'WTI oil'},{proName:'TVC:GOLD',title:'Gold'},{proName:'CAPITALCOM:DXY',title:'Dollar (DXY)'},{proName:'BITSTAMP:BTCUSD',title:'Bitcoin'},{proName:'NASDAQ:NVDA',title:'NVDA'}],showSymbolLogo:true,isTransparent:true,displayMode:'adaptive',colorTheme:'dark',locale:'en'});
   tvWidget('tvecon','embed-widget-events.js',{colorTheme:'dark',isTransparent:true,width:'100%',height:'100%',locale:'en',importanceFilter:'0,1',countryFilter:'us,eu,gb,jp,cn'});
   const eb=$('earnbox'); if(eb&&!eb.dataset.done){ eb.dataset.done='1'; eb.innerHTML='<iframe src="https://earnings-calendar-2026.vercel.app/?embed=n10" title="Earnings calendar — next 10 days" loading="lazy"></iframe>'; }
 }
