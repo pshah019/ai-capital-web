@@ -600,7 +600,7 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 <select class="hysel" id="hysort"><option value="hs">Sort: Hype score</option><option value="chg">Sort: Rising fastest</option><option value="d30">Sort: Biggest 1-mo move</option><option value="m">Sort: Most talked about</option></select>
 </div>
 <div class="hygrid" id="hygrid"><div class="hyempty">Loading the latest hype…</div></div>
-<div class="hyfoot">Refreshed 3× a day (about 6 AM, noon and 5 PM ET). Hype score blends how much a stock is being talked about, how fast that's growing, trader buzz and unusual trading volume. Data sources: social mention counts via ApeWisdom (Reddit), StockTwits trending, and Yahoo Finance prices. Not financial advice, investment advice, or legal advice — just opinions and thoughts.</div>
+<div class="hyfoot">Refreshed 3× every weekday (about 6:30 AM, 9 AM and 12 PM PT). Hype score blends how much a stock is being talked about, how fast that's growing, trader buzz and unusual trading volume. Data sources: social mention counts via ApeWisdom (Reddit), StockTwits trending, and Yahoo Finance prices. Not financial advice, investment advice, or legal advice — just opinions and thoughts.</div>
 </div>
 <script>
 (function(){
@@ -644,7 +644,7 @@ $('hygrid').innerHTML=it.length?it.map(card).join(''):'<div class="hyempty">Noth
 function setF(f){HF=f;[].forEach.call(document.querySelectorAll('#hybar .hych'),function(b){b.classList.toggle('on',b.getAttribute('data-f')===f)});draw()}
 function load(){if(HLOADED)return;HLOADED=true;
 fetch('https://raw.githubusercontent.com/pshah019/ai-capital-web/main/hype.json?t='+Math.floor(Date.now()/3e5)).then(function(r){return r.json()}).then(function(j){HD=j;
-var d=new Date(j.updated);$('hyupd').innerHTML='Updated <b>'+d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+' ET</b> · refreshes 3× a day';tiles();draw()}).catch(function(){HLOADED=false;$('hygrid').innerHTML='<div class="hyempty">Couldn’t load the latest hype. Try again in a bit.</div>'})}
+var d=new Date(j.updated);$('hyupd').innerHTML='Updated <b>'+d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+' ET</b> · refreshes 3× each weekday';tiles();draw()}).catch(function(){HLOADED=false;$('hygrid').innerHTML='<div class="hyempty">Couldn’t load the latest hype. Try again in a bit.</div>'})}
 document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('#hybar .hych,#hytiles .hyt');if(c){setF(c.getAttribute('data-f'));return}
 var k=e.target.closest&&e.target.closest('.hyk');if(k){k.classList.toggle('open')}
 var tb=e.target.closest&&e.target.closest('[data-view="hype"]');if(tb)load()});
