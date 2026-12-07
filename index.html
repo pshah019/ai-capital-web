@@ -578,7 +578,7 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 .hys .n{font-size:14px;font-weight:600;margin-top:2px}
 .hys .m{font-size:11.5px;color:var(--ink-dim)}
 .hup{color:#34d399}.hdn{color:#f87171}
-.hyspark{display:block;width:100%;height:34px;margin-top:10px}
+.hyspark{display:block;width:100%!important;height:34px!important;max-height:34px;margin-top:10px}
 .hyflag{margin-top:10px;font-size:13px;line-height:1.4;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.03);border-left:3px solid #fb923c}
 .hyflag.ok{border-left-color:#34d399}
 .hymore{display:none;margin-top:10px;font-size:12.5px;color:var(--ink-dim);line-height:1.55;border-top:1px dashed var(--line);padding-top:10px}
@@ -616,7 +616,7 @@ if(x.chg!=null&&x.chg<=-25)o.push('🧊 Chatter dropped '+Math.abs(x.chg)+'% sin
 if(x.offHi!=null&&x.offHi<=-30)o.push('📉 Still '+Math.abs(Math.round(x.offHi))+'% below its 3-month high. Hype hasn’t lifted the price yet.');
 if(x.d30!=null&&x.d30<=-25)o.push('🩸 Down '+Math.abs(Math.round(x.d30))+'% in a month. People may be talking because it’s falling, not rising.');
 return o.slice(0,2)}
-function spark(a,up){if(!a||a.length<2)return '';var mn=Math.min.apply(0,a),mx=Math.max.apply(0,a),r=mx-mn||1,w=300,h=34;var p=a.map(function(v,i){return (i/(a.length-1)*w).toFixed(1)+','+(h-2-(v-mn)/r*(h-4)).toFixed(1)}).join(' ');var c=up?'#34d399':'#f87171';return '<svg class="hyspark" viewBox="0 0 300 34" preserveAspectRatio="none"><polyline fill="none" stroke="'+c+'" stroke-width="1.8" points="'+p+'"/></svg>'}
+function spark(a,up){if(!a||a.length<2)return '';var mn=Math.min.apply(0,a),mx=Math.max.apply(0,a),r=mx-mn||1,w=300,h=34;var p=a.map(function(v,i){return (i/(a.length-1)*w).toFixed(1)+','+(h-2-(v-mn)/r*(h-4)).toFixed(1)}).join(' ');var c=up?'#34d399':'#f87171';return '<svg class="hyspark" width="100%" height="34" viewBox="0 0 300 34" preserveAspectRatio="none" style="display:block;width:100%;height:34px;max-height:34px"><polyline points="'+p+'" style="fill:none;stroke:'+c+';stroke-width:1.8;vector-effect:non-scaling-stroke"/></svg>'}
 function card(x,i){var L=lab(x),F=flags(x);
 var chat=x.m?fm(x.m)+' mentions':'Low';var chm=x.chg!=null?(x.chg>=0?'▲ '+(x.chg>999?'999+':x.chg)+'%':'▼ '+Math.abs(x.chg)+'%')+' vs yesterday':(x.m?'new today':'');
 var buzz=x.st?'#'+x.st:'—';var bm=x.st?'on traders’ trending list':'not trending';
