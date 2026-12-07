@@ -358,6 +358,7 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 <div class="tabs" id="maintabs">
 <button class="tab" data-view="news">📰 News Central</button>
 <button class="tab" data-view="earnings">📅 Earnings Calendar</button>
+<button class="tab" data-view="fda">💊 FDA Drug Calendar</button>
 <button class="tab active" data-group="ai">◆ AI / Mag 7 Webs</button>
 <button class="tab" data-view="energy">⚡ Energy Map</button>
 <button class="tab" data-view="datacenter">▣ Data Center Map</button>
@@ -535,6 +536,9 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 </div>
 
 <div id="view-earnings" class="webview" style="display:none"><div class="earnfull"><iframe id="earnfullframe" data-src="https://earnings-calendar-2026.vercel.app/" title="Earnings calendar"></iframe></div></div>
+<div id="view-fda" class="webview" style="display:none"><div style="max-width:1140px;margin:0 auto"><div class="srcard fdacard" id="fdacard"><div class="fdahd"><div><div class="fdattl">💊 FDA Decision Calendar <span class="fdabeta">BETA</span></div><div class="fdasub">The days the FDA decides whether a new medicine can be sold. A <b style="color:#6ee7b7">yes</b> can send a small drug company’s stock flying; a <b style="color:#f0a3a3">no</b> can sink it. Dates come from each company’s own SEC filing.</div></div></div>
+<div id="fdaroot"></div>
+<div class="fdafoot"><b>Competitors</b> = FDA-approved drugs already on the market for the same condition (our count as of late 2026). <b>US patients</b> = the company's own estimate where it gives one, otherwise a size tier. Always check the source filing before trading. Not financial advice.</div></div></div></div>
 <div id="view-news" class="webview" style="display:none">
 <p class="sub" style="margin:0 0 12px">News Central: live markets, what the news is talking about, today's economic and earnings calendars, and a searchable 7-day news feed, all in one place.</p>
 <div class="hmstrip hmtrend"><div class="hmlab">🔥 Trending in the news <i id="trendwin"></i></div><div id="trend" class="trendrow"><span class="trendempty">Reading the news…</span></div></div>
@@ -560,10 +564,9 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 <div id="view-wip" class="webview" style="display:none">
 <p class="sub" style="margin:0 0 14px">A sandbox for new modules before they graduate to their own tab.</p>
 <div style="max-width:900px">
-<div class="srcard fdacard" id="fdacard"><div class="fdahd"><div><div class="fdattl">💊 FDA Decision Calendar <span class="fdabeta">BETA</span></div><div class="fdasub">The days the FDA decides whether a new medicine can be sold. A <b style="color:#6ee7b7">yes</b> can send a small drug company’s stock flying; a <b style="color:#f0a3a3">no</b> can sink it. Dates come from each company’s own SEC filing.</div></div></div>
-<div id="fdaroot"></div>
-<div class="fdafoot"><b>Competitors</b> = FDA-approved drugs already on the market for the same condition (our count as of late 2026). <b>US patients</b> = the company's own estimate where it gives one, otherwise a size tier. Always check the source filing before trading. Not financial advice.</div></div>
+
 <div class="srcard wipcard"><div class="wiph">🛠 In the works</div>
+<div class="wipitem"><b>FDA decision calendar</b><span class="wiptag on">graduated → FDA Drug Calendar</span><div>Upcoming FDA drug decisions with plain-English condition, competition, patient population and a stock price/avg volume snapshot. Now has its own tab.</div></div>
 <div class="wipitem"><b>Live news feed</b><span class="wiptag on">graduated → News Central</span><div>Five free sources merged into one searchable feed on News Central: <b>FinancialJuice</b> quick headlines, <b>investingLive</b> (formerly ForexLive) macro, central-bank, stocks, commodities, FX and crypto coverage, <b>CNBC</b> top news, markets, economy, finance, tech and earnings, plus press-release wires <b>PR Newswire</b> and <b>Business Wire</b> (English only) for earnings, deals and company announcements straight from the source. Every new story is saved as it comes in and kept for 7 days. The pane shows the last 48 hours live, checks for new stories every 30 seconds while open and keeps collecting every 5 minutes in the background. Search covers the full 7 days (several words, "exact phrases", headlines and summaries); the source chips filter by outlet. <b>All</b> leaves out FinancialJuice's rapid-fire trader headlines; tap the FinancialJuice chip to see them.</div></div>
 <div class="wipitem dim"><b>Next module</b><span class="wiptag">open slot</span><div>Tell me what to build next and it lands here first.</div></div>
 </div>
@@ -1467,7 +1470,7 @@ window.attachActionable=function(o){
 (function(){
 const AI=['capital','nvidia','apple','microsoft','alphabet','amazon','meta','tesla'];
 let lastAi='capital';
-function showView(v){ document.body.classList.toggle('wideview', v==='news'||v==='earnings');
+function showView(v){ document.body.classList.toggle('wideview', v==='news'||v==='earnings'||v==='fda');
   if(!document.getElementById('view-'+v)) v='capital';
   if(AI.includes(v)) lastAi=v;
   document.querySelectorAll('#aitabs .tab').forEach(x=>x.classList.toggle('active', x.dataset.view===v));
