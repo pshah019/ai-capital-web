@@ -1,0 +1,33 @@
+name: Big Money Research refresh
+
+on:
+  schedule:
+    # Quarterly, a few days after the 13F filing deadline (~45 days after quarter end)
+    - cron: '0 14 17 2,5,8,11 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: f13
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node scripts/f13.mjs
+      - name: Commit data
+        run: |
+          git config user.name "big-money-bot"
+          git config user.email "big-money-bot@users.noreply.github.com"
+          git add f13.json
+          git diff --cached --quiet || (git commit -m "Big Money Research data refresh" && git pull --rebase && git push)
