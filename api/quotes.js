@@ -1,7 +1,8 @@
 // Price performance for the AI Macro Web "color by performance" mode.
 //
 // GET /api/quotes?s=NVDA,MSFT,9984.T
-//   -> { ok, asof, q: { NVDA: { p, d1, w1, m1, ytd, t, cur }, ... }, missing: [...] }
+//   -> { ok, asof, q: { NVDA: { p, d1, w1, m1, ytd, av, t, cur }, ... }, missing: [...] }
+//   av = average daily shares traded over the last ~3 months.
 //   d1 / w1 / m1 / ytd are % changes: vs the previous close, ~5 and ~21 trading days ago,
 //   and the last close of the prior calendar year.
 //
@@ -45,7 +46,7 @@ function yahooRows(j) {
   const q = (res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
   const off = (res.meta && res.meta.gmtoffset) || 0;
   const rows = res.timestamp
-    .map((t, i) => ({ d: new Date((t + off) * 1000).toISOString().slice(0, 10), c: q.close && q.close[i] }))
+    .map((t, i) => ({ d: new Date((t + off) * 1000).toISOString().slice(0, 10), c: q.close && q.close[i], v: q.volume && q.volume[i] }))
     .filter((b) => b.c != null);
   return { meta: res.meta || {}, rows };
 }
@@ -57,7 +58,7 @@ async function stooqRows(sym) {
     const r = await fetch(`https://stooq.com/q/d/l/?s=${encodeURIComponent(s)}&i=d`, { headers: { 'User-Agent': UA } });
     if (!r.ok) return [];
     const rows = (await r.text()).trim().split('\n').slice(1)
-      .map((l) => { const p = l.split(','); return { d: p[0], c: +p[4] }; })
+      .map((l) => { const p = l.split(','); return { d: p[0], c: +p[4], v: p[5] != null ? +p[5] : null }; })
       .filter((b) => /^\d{4}-\d\d-\d\d$/.test(b.d) && isFinite(b.c));
     return rows.slice(-300);
   } catch { return []; }
@@ -73,7 +74,11 @@ function perf(rows, live, liveTime) {
   const yr = last.d.slice(0, 4);
   let prevYear = null;
   for (let i = n; i >= 0; i--) if (rows[i].d.slice(0, 4) < yr) { prevYear = rows[i].c; break; }
+  // average daily volume over the last ~3 months (63 sessions), skipping empty bars
+  const vols = rows.slice(-63).map((b) => b.v).filter((x) => x != null && isFinite(x) && x > 0);
+  const av = vols.length ? Math.round(vols.reduce((a, b) => a + b, 0) / vols.length) : null;
   return {
+    av,
     p: r2(p),
     d1: pct(p, back(1)),
     w1: pct(p, back(5)),
