@@ -123,16 +123,22 @@ const targetDate = H.targetDate.filter(f => f.year).map(f => {
 const fmt = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
 const mo = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
 const big = sectors.filter(s => s.share >= 1.5 && s.wtd != null);
-const worst = [...big].sort((a, b) => a.wtd - b.wtd)[0], best = [...big].sort((a, b) => b.wtd - a.wtd)[0];
+const imp = x => x.share * x.wtd; // what actually moved people's accounts
+const worst = [...big].sort((a, b) => imp(a) - imp(b))[0], best = [...big].sort((a, b) => imp(b) - imp(a))[0];
 const when = isWrap ? 'this week' : 'so far this week';
 let headline, lead;
-const leadSec = Math.abs(worst.wtd) >= Math.abs(best.wtd) ? worst : best;
-if (leadSec.wtd < 0) headline = `${leadSec.emoji} ${leadSec.sec} ${isWrap ? 'fell' : 'is down'} ${Math.abs(leadSec.wtd).toFixed(1)}% ${when}, the worst sector in retirement portfolios`;
-else headline = `${leadSec.emoji} ${leadSec.sec} ${isWrap ? 'jumped' : 'is up'} ${leadSec.wtd.toFixed(1)}% ${when}, the best sector in retirement portfolios`;
+const plural = n => /s$/.test(n) && !/Media$/.test(n);
+const leadSec = fundS.wtd < 0 ? worst : best;
+const verbDn = isWrap ? (plural(leadSec.sec) ? 'fell' : 'fell') : (plural(leadSec.sec) ? 'are down' : 'is down');
+const verbUp = isWrap ? 'rose' : (plural(leadSec.sec) ? 'are up' : 'is up');
+if (leadSec.wtd < 0) headline = `${leadSec.emoji} ${leadSec.sec} ${verbDn} ${Math.abs(leadSec.wtd).toFixed(1)}% ${when}, the biggest drag on retirement portfolios`;
+else headline = `${leadSec.emoji} ${leadSec.sec} ${verbUp} ${leadSec.wtd.toFixed(1)}% ${when}, the biggest boost to retirement portfolios`;
 const other = leadSec === worst ? best : worst;
+const sharp = [...big].sort((a, b) => a.wtd - b.wtd)[0];
 lead = `A typical S&P 500 index fund is ${fundS.wtd >= 0 ? 'up' : 'down'} ${Math.abs(fundS.wtd).toFixed(1)}% ${when}` +
   (fundS.offPeak < -1 ? ` and sits ${Math.abs(fundS.offPeak).toFixed(1)}% below its ${mo(fundS.peakDate)} peak.` : ', near its high.') +
-  ` ${other.emoji} ${other.sec} ${other.wtd >= 0 ? 'did best' : 'did worst'} at ${fmt(other.wtd)}.`;
+  ` ${other.emoji} ${other.sec} ${other.wtd >= 0 ? 'held up best' : 'was the other big drag'} at ${fmt(other.wtd)}.` +
+  (sharp !== leadSec && sharp !== other && sharp.wtd < -3 ? ` The sharpest drop: ${sharp.emoji} ${sharp.sec}, ${fmt(sharp.wtd)}.` : '');
 const per50k = Math.round(50000 * fundS.wtd / 100);
 
 // ---- feed history
