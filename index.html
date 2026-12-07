@@ -352,7 +352,7 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 <div class="wrap">
 <header>
 <h1>Ricky-AI-<em>builder-hub</em></h1>
-<p style="font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--ink-faint);margin:10px 0 0">Not financial advice, investment advice, or legal advice — just opinions and thoughts.</p>
+<p class="nfa-banner" style="font-family:var(--sans);font-size:14px;line-height:1.45;color:#e7ecf5;background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.35);border-radius:10px;padding:8px 12px;margin:12px 0 0;display:inline-block;max-width:100%">⚠️ <b>Not financial advice, investment advice, or legal advice.</b> Just opinions and thoughts.</p>
 </header>
 <div class="rule"></div>
 <div class="tabs" id="maintabs">
@@ -361,6 +361,7 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 <button class="tab" data-view="fda">💊 FDA Drug Calendar</button>
 <button class="tab" data-view="hype">🔥 Hype Check</button>
 <button class="tab" data-view="bigmoney">💰 Big Money Research</button>
+<button class="tab" data-view="retire">🏖️ Retirement Research</button>
 <button class="tab active" data-group="ai">◆ AI / Mag 7 Webs</button>
 <button class="tab" data-view="energy">⚡ Energy Map</button>
 <button class="tab" data-view="datacenter">▣ Data Center Map</button>
@@ -803,6 +804,215 @@ if(location.hash==='#bigmoney')load();
 </div></div>
 
 
+<div id="view-retire" class="webview" style="display:none"><div style="max-width:1140px;margin:0 auto">
+<style>
+.rr{width:calc(100vw - 48px);max-width:1140px;box-sizing:border-box;margin-bottom:18px;color:var(--ink)}
+.rr *{box-sizing:border-box}
+.rrcard{border:1px solid var(--card-edge);border-radius:18px;background:var(--card);padding:22px;margin-bottom:16px}
+.rrhero{background:radial-gradient(900px 300px at 0% -20%,rgba(56,189,248,.13),transparent 60%),radial-gradient(700px 260px at 100% 0%,rgba(244,114,182,.10),transparent 60%),var(--card)}
+.rrkick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:600 11.5px var(--mono);letter-spacing:.09em;text-transform:uppercase;color:#7dd3fc}
+.rrkick .dot{width:7px;height:7px;border-radius:50%;background:#7dd3fc;box-shadow:0 0 0 4px rgba(125,211,252,.15)}
+.rrkick .muted{color:var(--ink-faint)}
+.rrh1{font-family:var(--serif);font-size:clamp(26px,4.2vw,40px);line-height:1.12;font-weight:700;letter-spacing:-.015em;margin:12px 0 10px;max-width:900px}
+.rrlead{font-size:clamp(15px,1.8vw,17px);line-height:1.55;color:#c7d0e0;max-width:820px;margin:0}
+.rrstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
+.rrstat{border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.03)}
+.rrstat .k{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint)}
+.rrstat .v{font-family:var(--serif);font-size:24px;font-weight:700;margin-top:3px}
+.rrstat .s{font-size:12px;color:var(--ink-dim);margin-top:2px;line-height:1.35}
+.up{color:#34d399}.dn{color:#f87171}
+.rrspark{display:block;width:100%!important;height:70px!important;min-height:0!important;max-height:70px;margin-top:14px;touch-action:auto}
+.rrsparkcap{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--ink-faint);margin-top:4px}
+.rrnote{margin-top:16px;border-left:3px solid #7dd3fc;padding:4px 0 4px 14px}
+.rrnote h4{margin:0 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#7dd3fc}
+.rrnote .it{font-size:14px;line-height:1.55;color:#c7d0e0;margin:6px 0}
+.rrnote .it b{color:var(--ink)}
+.rrnote .more{display:none}.rrnote.open .more{display:block}
+/* everything you can tap uses this one look */
+.rrbtn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #3b4b6b;background:#121a2b;color:var(--ink);border-radius:999px;padding:7px 13px;font:600 12.5px var(--sans);cursor:pointer;transition:.15s;white-space:nowrap}
+.rrbtn:hover{border-color:#7dd3fc;background:#16223a;transform:translateY(-1px)}
+.rrbtn.on{background:#7dd3fc;border-color:#7dd3fc;color:#06111e}
+.rrbtn .ch{opacity:.75;font-size:11px}
+.rrbtn:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
+.rrseg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.rrjump{position:sticky;top:0;z-index:4;display:flex;gap:6px;overflow-x:auto;padding:10px 2px;margin:0 0 6px;background:linear-gradient(var(--bg0) 75%,transparent);scrollbar-width:none}
+.rrjump::-webkit-scrollbar{display:none}
+.rrhint{font-size:12px;color:var(--ink-faint);margin:2px 0 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rrhint .sw{display:inline-block;border:1.5px solid #3b4b6b;border-radius:999px;padding:1px 8px;font-size:11px;color:var(--ink)}
+.rrsec h2{font-family:var(--serif);font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
+.rrsec .take{font-size:15px;line-height:1.5;color:#c7d0e0;margin:0 0 14px;max-width:820px}
+.rrsec .take b{color:var(--ink)}
+.rrsec .ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.rrsec .lbl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint)}
+.rrheat{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.rrtile{border-radius:14px;padding:12px;min-height:92px;cursor:pointer;border:1.5px solid transparent;transition:.15s;position:relative;text-align:left;color:var(--ink);font:inherit}
+.rrtile:hover{border-color:#7dd3fc;transform:translateY(-1px)}
+.rrtile.sel{border-color:#7dd3fc;box-shadow:0 0 0 3px rgba(125,211,252,.2)}
+.rrtile .nm{font-size:13.5px;font-weight:600;display:flex;gap:6px;align-items:center}
+.rrtile .pc{font-family:var(--serif);font-size:24px;font-weight:700;margin-top:6px}
+.rrtile .sh{font-size:11.5px;color:rgba(255,255,255,.75);margin-top:2px}
+.rrtile .ch{position:absolute;right:10px;top:10px;font-size:11px;opacity:.7}
+.rrdetail{margin-top:12px;border:1px dashed #3b4b6b;border-radius:14px;padding:14px;display:none}
+.rrdetail.on{display:block}
+.rr2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.rrrow{display:grid;grid-template-columns:62px 1fr 76px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.rrrow:last-child{border-bottom:0}
+.rrtk{font:700 14px var(--mono)}
+.rrnm{font-size:12.5px;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrw{height:5px;border-radius:99px;background:#1c2740;margin-top:5px;overflow:hidden}.rrw i{display:block;height:100%;background:#7dd3fc}
+.rrmv{font:700 14px var(--mono);text-align:right}
+.rrsub{font-size:11px;color:var(--ink-faint)}
+.rrtable{width:100%;border-collapse:collapse;font-size:13px}
+.rrtable th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap}
+.rrtable th:hover{color:#7dd3fc}
+.rrtable th.on{color:#7dd3fc}
+.rrtable td{padding:8px 6px;border-bottom:1px solid var(--line)}
+.rrtable td.n{text-align:right;font-family:var(--mono)}
+.rrwrap{overflow-x:auto}
+.rrconc{display:flex;height:46px;border-radius:12px;overflow:hidden;margin:6px 0 10px}
+.rrconc i{display:flex;align-items:center;justify-content:center;font:700 11px var(--mono);color:#06111e;border-right:1px solid rgba(0,0,0,.25);overflow:hidden}
+.rrconc i.rest{background:#24324d;color:var(--ink-dim);font-weight:500}
+.rrbig{font-family:var(--serif);font-size:clamp(34px,6vw,54px);font-weight:700;line-height:1}
+.rrmix{display:flex;height:30px;border-radius:10px;overflow:hidden;margin:10px 0 8px}
+.rrmix i{display:block;height:100%}
+.rrleg{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--ink-dim)}
+.rrleg span{display:inline-flex;align-items:center;gap:6px}.rrleg b{width:10px;height:10px;border-radius:3px;display:inline-block}
+.rrtd{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+.rrkpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.rrkpi div{border-radius:12px;background:rgba(255,255,255,.03);padding:10px 12px}
+.rrkpi .k{font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em}
+.rrkpi .v{font:700 19px var(--serif);margin-top:2px}
+.rrcmp .rrrow{grid-template-columns:120px 1fr 70px}
+.rrpk{display:grid;grid-template-columns:170px 1fr 120px;gap:10px;align-items:center;padding:7px 0}
+.rrpk .bar{height:12px;border-radius:99px;background:#1c2740;position:relative;overflow:hidden}
+.rrpk .bar i{position:absolute;right:0;top:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#fb7185,#f87171)}
+.rrdip{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.rrdc{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.015)}
+.rrdc .t{display:flex;justify-content:space-between;align-items:baseline}
+.rrdc .bal{display:flex;height:7px;border-radius:99px;overflow:hidden;margin:8px 0 6px;background:#1c2740}
+.rrfeed{position:relative;padding-left:20px}
+.rrfeed:before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.rrfi{position:relative;padding:0 0 18px}
+.rrfi:before{content:"";position:absolute;left:-20px;top:6px;width:12px;height:12px;border-radius:50%;background:#1c2740;border:2px solid #7dd3fc}
+.rrfi.wrap:before{background:#7dd3fc}
+.rrfi .d{font:600 11px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint)}
+.rrfi .h{font-family:var(--serif);font-size:18px;font-weight:600;margin:3px 0;line-height:1.3}
+.rrfi .l{font-size:13.5px;color:var(--ink-dim);line-height:1.5}
+.rrdisc{font-size:13px;line-height:1.55;color:#c7d0e0;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);border-radius:12px;padding:10px 14px;margin:0 0 14px}
+.rrfoot{font-size:12px;line-height:1.6;color:var(--ink-dim)}
+.rrempty{padding:30px;text-align:center;color:var(--ink-dim)}
+@media(max-width:820px){.rr{width:calc(100vw - 20px)}.rrcard{padding:16px;border-radius:16px}.rrstats{grid-template-columns:1fr 1fr}.rr2,.rrtd{grid-template-columns:1fr}.rrpk{grid-template-columns:110px 1fr 86px;font-size:12.5px}.rrheat{grid-template-columns:repeat(2,1fr)}.rrcmp .rrrow{grid-template-columns:96px 1fr 62px}}
+</style>
+<div class="rr" id="rrroot">
+<div class="rrdisc">⚠️ <b>Not financial advice, investment advice, or legal advice. Just opinions and thoughts.</b> This page reports what happened in the funds most retirement accounts own. It doesn't tell anyone what to buy or sell.</div>
+<div class="rrcard rrhero" id="rrhero"><div class="rrempty">Loading this week's retirement check…</div></div>
+<nav class="rrjump" id="rrjump" aria-label="Jump to section">
+<button class="rrbtn" data-j="rr-sectors">🗺️ Sectors <span class="ch">›</span></button>
+<button class="rrbtn" data-j="rr-movers">📈 Winners & losers <span class="ch">›</span></button>
+<button class="rrbtn" data-j="rr-conc">🧱 How concentrated <span class="ch">›</span></button>
+<button class="rrbtn" data-j="rr-td">🎯 Your target-date fund <span class="ch">›</span></button>
+<button class="rrbtn" data-j="rr-peak">⛰️ Peak to now <span class="ch">›</span></button>
+<button class="rrbtn" data-j="rr-dip">🐋 Who's buying the dip <span class="ch">›</span></button>
+<button class="rrbtn" data-j="rr-feed">🗞️ Past updates <span class="ch">›</span></button>
+</nav>
+<div class="rrhint">How to read this page: anything shaped like <span class="sw">this ›</span> is a button you can tap. Plain text and numbers are just for reading.</div>
+<div id="rrbody"></div>
+<div class="rrcard rrfoot" id="rrfoot"></div>
+</div>
+<script>
+(function(){
+var R=null,N=null,P='wtd',FAM='Vanguard',YR=2050,SEL=null,SORT='w',SDIR=-1,SHOWALL=false,LOADED=false;
+var PL={wtd:'This week',since:'Since last update',d1:'Today',ytd:'Year to date'};
+var MIXC={usStock:['US stocks','#7dd3fc'],intlStock:['International stocks','#a78bfa'],usBond:['US bonds','#34d399'],intlBond:['International bonds','#2dd4bf'],tips:['Inflation-protected bonds','#fbbf24'],other:['Cash & other','#64748b']};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function pc(v,d){if(v==null)return '—';return (v>=0?'+':'−')+Math.abs(v).toFixed(d==null?1:d)+'%'}
+function cl(v){return v==null?'':v>=0?'up':'dn'}
+function dt(d,o){if(!d)return '';return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',Object.assign({month:'short',day:'numeric',timeZone:'UTC'},o||{}))}
+function money(v){return (v<0?'−':'+')+'$'+Math.abs(v).toLocaleString('en-US')}
+function heat(v){if(v==null)return 'rgba(148,163,184,.12)';var a=Math.min(1,Math.abs(v)/8)*.55+.12;return v>=0?'rgba(16,185,129,'+a+')':'rgba(239,68,68,'+a+')'}
+function seg(cur,id){return '<div class="rrseg" role="group">'+['wtd','since','d1','ytd'].map(function(k){return '<button class="rrbtn'+(k===cur?' on':'')+'" data-p="'+k+'" data-g="'+id+'">'+PL[k]+(k==='since'&&R?' ('+dt(R.sinceRef)+')':'')+'</button>'}).join('')+'</div>'}
+function spark(arr,peakIdx){if(!arr||arr.length<2)return '';var v=arr.filter(function(x){return x!=null}),mn=Math.min.apply(0,v),mx=Math.max.apply(0,v),r=mx-mn||1,w=600,h=70;
+var pts=arr.map(function(x,i){return x==null?null:(i/(arr.length-1)*w).toFixed(1)+','+(h-4-(x-mn)/r*(h-10)).toFixed(1)}).filter(Boolean).join(' ');
+var last=arr[arr.length-1],first=arr[0],c=last>=first?'#34d399':'#f87171';
+return '<svg class="rrspark" viewBox="0 0 600 70" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+pts+'" style="fill:none;stroke:'+c+';stroke-width:2;vector-effect:non-scaling-stroke"/></svg>'}
+function hero(){var f=R.fund,wk=R.isWrap?'this week':'this week so far';
+var h='<div class="rrkick"><span class="dot"></span>'+esc(R.kind)+' <span class="muted">· '+dt(R.asOf,{weekday:'long',month:'long'})+' close</span></div>';
+h+='<h1 class="rrh1">'+esc(R.headline)+'</h1><p class="rrlead">'+esc(R.lead)+'</p>';
+h+='<div class="rrstats">'+
+'<div class="rrstat"><div class="k">S&P 500 fund, '+wk+'</div><div class="v '+cl(f.wtd)+'">'+pc(f.wtd)+'</div><div class="s">Today '+pc(f.d1)+'</div></div>'+
+'<div class="rrstat"><div class="k">Below its peak</div><div class="v '+cl(f.offPeak)+'">'+pc(f.offPeak)+'</div><div class="s">Peak was '+dt(f.peakDate,{year:'numeric'})+'</div></div>'+
+'<div class="rrstat"><div class="k">On a $50,000 balance</div><div class="v '+cl(R.per50k)+'">'+money(R.per50k)+'</div><div class="s">'+wk+', if it were all in an S&P 500 index fund</div></div>'+
+'<div class="rrstat"><div class="k">Year to date</div><div class="v '+cl(f.ytd)+'">'+pc(f.ytd)+'</div><div class="s">Since Dec 31</div></div></div>';
+h+=spark(f.spark)+'<div class="rrsparkcap"><span>~3 months ago</span><span>Typical S&P 500 index fund (approx.)</span><span>'+dt(R.asOf)+'</span></div>';
+if(N&&N.items&&N.items.length){h+='<div class="rrnote" id="rrnote"><h4>🧠 What happened, in plain English</h4>'+N.items.map(function(it,i){return '<p class="it'+(i>1?' more':'')+'"><b>'+esc(it.h)+'</b> '+esc(it.t)+'</p>'}).join('')+(N.items.length>2?'<button class="rrbtn" id="rrnotebtn" style="margin-top:6px">Read the full note <span class="ch">▾</span></button>':'')+'<div class="rrsub" style="margin-top:8px">Written '+dt(N.written,{year:'numeric'})+'. Updated every Friday.</div></div>'}
+$('rrhero').innerHTML=h}
+function secSection(){var S=R.sectors.filter(function(s){return s.share>=0.3});var big=S.filter(function(s){return s.share>=1.5&&s[P]!=null});
+var wo=big.slice().sort(function(a,b){return a[P]-b[P]})[0],be=big.slice().sort(function(a,b){return b[P]-a[P]})[0];
+var h='<section class="rrcard rrsec" id="rr-sectors"><h2>🗺️ Which parts of your retirement account moved</h2><p class="take"><b>'+esc(wo.emoji+' '+wo.sec)+'</b> was the weakest ('+pc(wo[P])+'), <b>'+esc(be.emoji+' '+be.sec)+'</b> the strongest ('+pc(be[P])+'). Bigger share means it moves your account more. Tap a tile to see the companies inside.</p>';
+h+='<div class="ctrl"><span class="lbl">Time period</span>'+seg(P,'sec')+'</div><div class="rrheat">'+S.map(function(s){return '<button class="rrtile'+(SEL===s.sec?' sel':'')+'" data-sec="'+esc(s.sec)+'" style="background:'+heat(s[P])+'" aria-expanded="'+(SEL===s.sec)+'"><span class="ch">'+(SEL===s.sec?'▴':'▾')+'</span><div class="nm">'+s.emoji+' '+esc(s.sec)+'</div><div class="pc">'+pc(s[P])+'</div><div class="sh">'+s.share.toFixed(1)+'% of a typical S&P 500 fund</div></button>'}).join('')+'</div>';
+var s=SEL&&S.find(function(x){return x.sec===SEL});
+h+='<div class="rrdetail'+(s?' on':'')+'">'+(s?'<div class="rr2"><div><div class="lbl">Biggest companies in '+esc(s.sec)+' (this week)</div>'+s.top.map(function(e){return '<div class="rrrow"><span class="rrtk">'+esc(e[0])+'</span><span><span class="rrsub">'+e[1].toFixed(2)+'% of the fund</span><div class="rrw"><i style="width:'+Math.min(100,e[1]*12)+'%"></i></div></span><span class="rrmv '+cl(e[2])+'">'+pc(e[2])+'</span></div>'}).join('')+'</div><div><div class="lbl">Quick facts</div><div class="rrkpi" style="grid-template-columns:1fr 1fr"><div><div class="k">Today</div><div class="v '+cl(s.d1)+'">'+pc(s.d1)+'</div></div><div><div class="k">Year to date</div><div class="v '+cl(s.ytd)+'">'+pc(s.ytd)+'</div></div><div><div class="k">From its peak</div><div class="v '+cl(s.offPeak)+'">'+pc(s.offPeak)+'</div></div><div><div class="k">Companies</div><div class="v">'+s.n+'</div></div></div><div class="rrsub" style="margin-top:8px">Best this week: '+s.best.map(function(e){return esc(e[0])+' '+pc(e[1])}).join(', ')+'<br>Worst this week: '+s.worst.map(function(e){return esc(e[0])+' '+pc(e[1])}).join(', ')+'</div></div></div>':'')+'</div></section>';return h}
+function moverRow(r){return '<div class="rrrow"><span class="rrtk">'+esc(r.t)+'</span><span style="min-width:0"><div class="rrnm">'+esc(r.n)+'</div><div class="rrsub">'+r.w.toFixed(2)+'% of a typical fund</div></span><span class="rrmv '+cl(r[P])+'">'+pc(r[P])+'</span></div>'}
+function movers(){var list=R.r70.filter(function(r){return r[P]!=null}).slice().sort(function(a,b){return b[P]-a[P]});var g=list.slice(0,10),l=list.slice(-10).reverse();
+var h='<section class="rrcard rrsec" id="rr-movers"><h2>📈 Winners & losers in the "Retirement 70"</h2><p class="take">The 70 biggest companies inside the index funds most 401(k)s are built on, together about <b>'+R.r70.reduce(function(a,r){return a+r.w},0).toFixed(0)+'%</b> of a typical S&P 500 fund. Biggest gain this period: <b>'+esc(g[0].t)+' '+pc(g[0][P])+'</b>. Biggest drop: <b>'+esc(l[0].t)+' '+pc(l[0][P])+'</b>.</p>';
+h+='<div class="ctrl"><span class="lbl">Time period</span>'+seg(P,'mov')+'</div><div class="rr2"><div><div class="lbl up" style="margin-bottom:4px">▲ Top 10 gainers</div>'+g.map(moverRow).join('')+'</div><div><div class="lbl dn" style="margin-bottom:4px">▼ Top 10 losers</div>'+l.map(moverRow).join('')+'</div></div>';
+h+='<div style="margin-top:14px"><button class="rrbtn" id="rrall">'+(SHOWALL?'Hide the full list':'See all 70 companies')+' <span class="ch">'+(SHOWALL?'▴':'▾')+'</span></button></div>';
+if(SHOWALL){var rows=R.r70.slice().sort(function(a,b){var x=a[SORT],y=b[SORT];if(typeof x==='string')return SDIR*(x<y?-1:x>y?1:0);return SDIR*((x==null?-1e9:x)-(y==null?-1e9:y))});
+var cols=[['t','Ticker'],['sec','Sector'],['w','% of fund'],['p','Price'],['d1','Today'],['wtd','This week'],['ytd','YTD'],['offPeak','From peak']];
+h+='<div class="rrwrap" style="margin-top:12px"><table class="rrtable"><thead><tr>'+cols.map(function(c){return '<th data-sort="'+c[0]+'" class="'+(SORT===c[0]?'on':'')+'" title="Tap to sort">'+c[1]+(SORT===c[0]?(SDIR<0?' ↓':' ↑'):' ⇅')+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr><td><b>'+esc(r.t)+'</b> <span class="rrsub">'+esc(r.n)+'</span></td><td>'+esc(r.sec)+'</td><td class="n">'+r.w.toFixed(2)+'%</td><td class="n">$'+r.p+'</td><td class="n '+cl(r.d1)+'">'+pc(r.d1)+'</td><td class="n '+cl(r.wtd)+'">'+pc(r.wtd)+'</td><td class="n '+cl(r.ytd)+'">'+pc(r.ytd)+'</td><td class="n '+cl(r.offPeak)+'">'+pc(r.offPeak)+'</td></tr>'}).join('')+'</tbody></table></div>'}
+return h+'</section>'}
+function conc(){var t=R.top10List,tot=R.top10,cols=['#7dd3fc','#93c5fd','#a5b4fc','#c4b5fd','#f0abfc','#f9a8d4','#fda4af','#fdba74','#fcd34d','#bef264'];
+var tech=R.sectors.filter(function(s){return /Technology|Semiconductors|Communications/.test(s.sec)}).reduce(function(a,s){return a+s.share},0);
+var h='<section class="rrcard rrsec" id="rr-conc"><h2>🧱 How much of your 401(k) rides on a few giants?</h2>';
+h+='<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div class="rrbig">'+tot.toFixed(0)+'%</div><p class="take" style="margin:0;flex:1;min-width:240px">of a typical S&P 500 index fund is in just <b>10 companies</b>, out of about 500. Add up tech, chips and communications and it’s about <b>'+tech.toFixed(0)+'%</b>. That’s why a tech selloff hits "boring" retirement funds so hard.</p></div>';
+h+='<div class="rrconc">'+t.map(function(e,i){return '<i style="width:'+e[1]+'%;background:'+cols[i]+'" title="'+esc(e[0])+' '+e[1]+'%">'+(e[1]>=2.2?esc(e[0]):'')+'</i>'}).join('')+'<i class="rest" style="flex:1">the other ~490 companies</i></div>';
+h+='<div class="rrleg">'+t.map(function(e,i){var r=R.r70.find(function(x){return x.t===e[0]});return '<span><b style="background:'+cols[i]+'"></b>'+esc(e[0])+' '+e[1].toFixed(1)+'%'+(r?' <span class="'+cl(r[P])+'">('+pc(r[P])+')</span>':'')+'</span>'}).join('')+'</div>';
+return h+'<p class="rrsub" style="margin-top:10px">Weights averaged across the Vanguard, Fidelity and State Street S&P 500 index funds as of '+dt(R.holdingsAsOf,{year:'numeric'})+'. Moves shown are '+PL[P].toLowerCase()+'.</p></section>'}
+function tdSection(){var fams=[];R.targetDate.forEach(function(f){if(fams.indexOf(f.fam)<0)fams.push(f.fam)});if(fams.indexOf(FAM)<0)FAM=fams[0];
+var yrs=R.targetDate.filter(function(f){return f.fam===FAM}).map(function(f){return f.year});if(yrs.indexOf(YR)<0)YR=yrs.reduce(function(a,b){return Math.abs(b-2050)<Math.abs(a-2050)?b:a},yrs[0]);
+var f=R.targetDate.find(function(x){return x.fam===FAM&&x.year===YR});
+var h='<section class="rrcard rrsec" id="rr-td"><h2>🎯 Look inside a target-date fund</h2><p class="take">Most 401(k)s default into a <b>target-date fund</b> named for the year you plan to retire. Pick the fund company and year on your statement to see roughly what it holds and how this week hit it.</p>';
+h+='<div class="lbl" style="margin-bottom:6px">1 · Fund company</div><div class="rrseg" style="margin-bottom:12px">'+fams.map(function(x){return '<button class="rrbtn'+(x===FAM?' on':'')+'" data-fam="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div>';
+h+='<div class="lbl" style="margin-bottom:6px">2 · Retirement year</div><div class="rrseg" style="margin-bottom:16px">'+yrs.map(function(y){return '<button class="rrbtn'+(y===YR?' on':'')+'" data-yr="'+y+'">'+y+'</button>'}).join('')+'</div>';
+if(f){var mix=f.mix;h+='<div class="rrtd"><div><div style="font-weight:700;font-size:16px">'+esc(f.name)+'</div><div class="rrsub">Holdings as of '+dt(f.date||R.holdingsAsOf,{year:'numeric'})+'</div><div class="rrmix">'+Object.keys(MIXC).map(function(k){return mix[k]>0?'<i style="width:'+mix[k]+'%;background:'+MIXC[k][1]+'" title="'+MIXC[k][0]+' '+mix[k]+'%"></i>':''}).join('')+'</div><div class="rrleg">'+Object.keys(MIXC).filter(function(k){return mix[k]>=0.5}).map(function(k){return '<span><b style="background:'+MIXC[k][1]+'"></b>'+MIXC[k][0]+' '+mix[k].toFixed(0)+'%</span>'}).join('')+'</div>';
+h+='<div class="rrkpi"><div><div class="k">'+(R.isWrap?'This week':'Week so far')+'</div><div class="v '+cl(f.wtd)+'">'+pc(f.wtd)+'</div></div><div><div class="k">From its peak</div><div class="v '+cl(f.offPeak)+'">'+pc(f.offPeak)+'</div></div><div><div class="k">Year to date</div><div class="v '+cl(f.ytd)+'">'+pc(f.ytd)+'</div></div></div><p class="rrsub" style="margin-top:8px">Estimated from the fund’s mix using broad-market ETFs as stand-ins. A rough guide, not the fund’s official return.</p></div>';
+var same=R.targetDate.filter(function(x){return x.year===YR}).sort(function(a,b){return (b.wtd||0)-(a.wtd||0)});
+h+='<div class="rrcmp"><div class="lbl" style="margin-bottom:4px">Every company’s '+YR+' fund, '+(R.isWrap?'this week':'week so far')+'</div>'+same.map(function(x){return '<div class="rrrow"><span style="font-weight:600;font-size:13px">'+esc(x.fam)+'</span><span><span class="rrsub">'+x.stockPct.toFixed(0)+'% stocks · '+x.bondPct.toFixed(0)+'% bonds</span><div class="rrw"><i style="width:'+x.stockPct+'%;background:#7dd3fc"></i></div></span><span class="rrmv '+cl(x.wtd)+'">'+pc(x.wtd)+'</span></div>'}).join('')+'<p class="rrsub" style="margin-top:8px">More stocks usually means bigger swings, both down and up.</p></div></div>'}
+return h+'</section>'}
+function peak(){var S=R.sectors.filter(function(s){return s.share>=0.8&&s.offPeak!=null}).slice().sort(function(a,b){return a.offPeak-b.offPeak});var w=S[0];
+var h='<section class="rrcard rrsec" id="rr-peak"><h2>⛰️ How far each sector is from its high</h2><p class="take"><b>'+esc(w.emoji+' '+w.sec)+'</b> is down <b>'+Math.abs(w.offPeak).toFixed(0)+'%</b> from its '+dt(w.peakDate,{month:'long'})+' peak. The typical S&P 500 fund is '+Math.abs(R.fund.offPeak).toFixed(0)+'% below its high.</p>';
+var mx=Math.max.apply(0,S.map(function(s){return Math.abs(s.offPeak)}))||1;
+h+=S.map(function(s){return '<div class="rrpk"><span style="font-weight:600;font-size:13.5px">'+s.emoji+' '+esc(s.sec)+'</span><div class="bar"><i style="width:'+(Math.abs(s.offPeak)/mx*100)+'%;opacity:'+(Math.abs(s.offPeak)<1?.25:1)+'"></i></div><span style="text-align:right"><b class="'+cl(s.offPeak)+'">'+pc(s.offPeak)+'</b><div class="rrsub">peak '+dt(s.peakDate)+'</div></span></div>'}).join('');
+return h+'<p class="rrsub" style="margin-top:8px">Past-year high, using current fund weights. An approximation.</p></section>'}
+function dip(){var D=R.dip||[];var h='<section class="rrcard rrsec" id="rr-dip"><h2>🐋 Who’s buying the dip?</h2><p class="take">For the Retirement 70 stocks that fell <b>15% or more</b> from their peak: were the big hedge funds, banks and money managers adding or cutting last quarter'+(R.f13?' ('+qlab(R.f13.Q)+' filings)':'')+'?</p>';
+if(!D.length)return h+'<div class="rrempty">No big Retirement 70 names are 15%+ off their highs right now, or there’s no big-money data for them yet.</div></section>';
+h+='<div class="rrdip">'+D.map(function(d){var t=(d.ab+d.as)||1;return '<div class="rrdc"><div class="t"><span class="rrtk">'+esc(d.t)+'</span><b class="dn">'+pc(d.offPeak)+' from peak</b></div><div class="rrnm">'+esc(d.n)+' · '+d.w.toFixed(2)+'% of a typical fund</div><div class="bal"><i style="width:'+(d.ab/t*100)+'%;background:#34d399"></i><i style="width:'+(d.as/t*100)+'%;background:#f87171"></i></div><div style="font-size:13px"><b class="up">'+d.ab+' firms added</b> · <b class="dn">'+d.as+' cut</b></div><div class="rrsub" style="margin-top:4px">'+(d.buyers.length?'Adding: '+esc(d.buyers.join(', ')):'')+(d.sellers.length?'<br>Cutting: '+esc(d.sellers.join(', ')):'')+'</div></div>'}).join('')+'</div>';
+h+='<div style="margin-top:14px"><button class="rrbtn" data-goto="bigmoney">Open Big Money Research <span class="ch">›</span></button></div><p class="rrsub" style="margin-top:8px">Big-money data is from quarterly 13F filings, which run about 45 days behind. Firms may have changed course since.</p>';
+return h+'</section>'}
+function qlab(q){if(!q)return '';var p=q.split('-');return 'Q'+Math.ceil(+p[1]/3)+' '+p[0]}
+function feed(){var F=R.feed||[];var h='<section class="rrcard rrsec" id="rr-feed"><h2>🗞️ Past updates</h2><p class="take">New every Monday, Wednesday and Friday after the market closes. Friday is the week in review.</p><div class="rrfeed">';
+h+=F.map(function(e){return '<div class="rrfi'+(e.wrap?' wrap':'')+'"><div class="d">'+esc(e.kind)+' · '+dt(e.date,{weekday:'short',month:'short'})+'</div><div class="h">'+esc(e.headline)+'</div><div class="l">S&P 500 fund: '+pc(e.fund.wtd)+' week to date. Best sector '+esc(e.best[1]+' '+e.best[0])+' '+pc(e.best[2])+', worst '+esc(e.worst[1]+' '+e.worst[0])+' '+pc(e.worst[2])+'.'+(e.top?' Top stock '+esc(e.top[0])+' '+pc(e.top[1])+', bottom '+esc(e.bottom[0])+' '+pc(e.bottom[1])+'.':'')+'</div></div>'}).join('')+'</div>';
+return h+'</section>'}
+function foot(){var fs=(R&&R.fund&&R.fund.funds)||[];$('rrfoot').innerHTML='<b>How this works.</b> Holdings come from the funds’ own quarterly reports to the SEC (Form N-PORT): S&P 500 index funds from Vanguard, Fidelity and State Street (weights averaged), plus target-date funds from Vanguard, Fidelity, BlackRock, JPMorgan and State Street. Sectors use the SEC’s industry codes. Prices are end-of-day from Yahoo Finance, updated Monday, Wednesday and Friday after the close. Sector, fund and target-date moves are estimates built from current holdings and weights, not official fund returns. "On a $50,000 balance" is a hypothetical illustration, not anyone’s actual account. Big-money data comes from 13F filings on the Big Money Research tab.<br><br><b>Not financial advice, investment advice, or legal advice. Just opinions and thoughts.</b> Nothing here says to buy, sell or change anything in your retirement account. If you’re worried about your plan, talk to a licensed professional or your plan’s advisor.'}
+function render(){if(!R)return;hero();$('rrbody').innerHTML=secSection()+movers()+conc()+tdSection()+peak()+dip()+feed();foot()}
+function load(){if(LOADED)return;LOADED=true;var b='?t='+Math.floor(Date.now()/3e5);
+Promise.all([fetch('https://raw.githubusercontent.com/pshah019/ai-capital-web/main/ret.json'+b).then(function(r){return r.json()}),fetch('https://raw.githubusercontent.com/pshah019/ai-capital-web/main/ret-notes.json'+b).then(function(r){return r.ok?r.json():null}).catch(function(){return null})]).then(function(a){R=a[0];N=a[1];render()}).catch(function(){LOADED=false;$('rrhero').innerHTML='<div class="rrempty">Couldn’t load this week’s data. Try again in a bit.</div>'})}
+document.addEventListener('click',function(e){if(!e.target.closest)return;
+var j=e.target.closest('#rrjump [data-j]');if(j){var el=$(j.getAttribute('data-j'));if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
+if(e.target.closest('#rrnotebtn')){var n=$('rrnote');n.classList.toggle('open');e.target.closest('#rrnotebtn').innerHTML=n.classList.contains('open')?'Show less <span class="ch">▴</span>':'Read the full note <span class="ch">▾</span>';return}
+var p=e.target.closest('#rrbody [data-p]');if(p){P=p.getAttribute('data-p');var y=window.scrollY;render();window.scrollTo(0,y);return}
+var t=e.target.closest('#rrbody .rrtile');if(t){var s=t.getAttribute('data-sec');SEL=SEL===s?null:s;var y2=window.scrollY;render();window.scrollTo(0,y2);return}
+if(e.target.closest('#rrall')){SHOWALL=!SHOWALL;var y3=window.scrollY;render();window.scrollTo(0,y3);return}
+var th=e.target.closest('#rrbody th[data-sort]');if(th){var k=th.getAttribute('data-sort');if(SORT===k)SDIR=-SDIR;else{SORT=k;SDIR=(k==='t'||k==='sec')?1:-1}var y4=window.scrollY;render();window.scrollTo(0,y4);return}
+var fm=e.target.closest('#rrbody [data-fam]');if(fm){FAM=fm.getAttribute('data-fam');var y5=window.scrollY;render();window.scrollTo(0,y5);return}
+var yr=e.target.closest('#rrbody [data-yr]');if(yr){YR=+yr.getAttribute('data-yr');var y6=window.scrollY;render();window.scrollTo(0,y6);return}
+var go=e.target.closest('#rrbody [data-goto]');if(go){var tb=document.querySelector('.tab[data-view="'+go.getAttribute('data-goto')+'"]');if(tb){tb.click();window.scrollTo(0,0)}return}
+if(e.target.closest('[data-view="retire"]'))load()});
+if(location.hash==='#retire')load();
+})();
+</script>
+</div></div>
 <div id="view-news" class="webview" style="display:none">
 <p class="sub" style="margin:0 0 12px">News Central: live markets, what the news is talking about, today's economic and earnings calendars, and a searchable 7-day news feed, all in one place.</p>
 <div class="hmstrip hmtrend"><div class="hmlab">🔥 Trending in the news <i id="trendwin"></i></div><div id="trend" class="trendrow"><span class="trendempty">Reading the news…</span></div></div>
@@ -1734,7 +1944,7 @@ window.attachActionable=function(o){
 (function(){
 const AI=['capital','nvidia','apple','microsoft','alphabet','amazon','meta','tesla'];
 let lastAi='capital';
-function showView(v){ document.body.classList.toggle('wideview', v==='news'||v==='earnings'||v==='fda'||v==='hype'||v==='bigmoney');
+function showView(v){ document.body.classList.toggle('wideview', v==='news'||v==='earnings'||v==='fda'||v==='hype'||v==='bigmoney'||v==='retire');
   if(!document.getElementById('view-'+v)) v='capital';
   if(AI.includes(v)) lastAi=v;
   document.querySelectorAll('#aitabs .tab').forEach(x=>x.classList.toggle('active', x.dataset.view===v));
