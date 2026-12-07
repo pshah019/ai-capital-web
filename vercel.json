@@ -1,5 +1,5 @@
 {
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)hype.json' ':(exclude)hype-history.json'",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)hype.json' ':(exclude)hype-history.json' ':(exclude)f13.json' ':(exclude)f13-notes.json'",
   "functions": {
     "api/news.js": {
       "maxDuration": 15
