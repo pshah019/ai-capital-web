@@ -923,10 +923,10 @@ if(location.hash==='#bigmoney')load();
 <div class="rrcard rrhero" id="rrhero"><div class="rrempty">Loading this week's retirement check…</div></div>
 <nav class="rrjump" id="rrjump" aria-label="Jump to section">
 <button class="rrbtn" data-j="rr-sectors">🗺️ Sectors <span class="ch">›</span></button>
+<button class="rrbtn" data-j="rr-td">🎯 Your target-date fund <span class="ch">›</span></button>
 <button class="rrbtn" data-j="rr-movers">📈 Winners & losers <span class="ch">›</span></button>
 <button class="rrbtn" data-j="rr-conc">🧱 How concentrated <span class="ch">›</span></button>
 <button class="rrbtn" data-j="rr-funds">📊 Index funds & ETFs <span class="ch">›</span></button>
-<button class="rrbtn" data-j="rr-td">🎯 Your target-date fund <span class="ch">›</span></button>
 <button class="rrbtn" data-j="rr-peak">⛰️ Peak to now <span class="ch">›</span></button>
 <button class="rrbtn" data-j="rr-dip">🐋 Who's buying the dip <span class="ch">›</span></button>
 <button class="rrbtn" data-j="rr-feed">🗞️ Past updates <span class="ch">›</span></button>
@@ -1024,7 +1024,7 @@ function feed(){var F=R.feed||[];var h='<section class="rrcard rrsec" id="rr-fee
 h+=F.map(function(e){return '<div class="rrfi'+(e.wrap?' wrap':'')+'"><div class="d">'+esc(e.kind)+' · '+dt(e.date,{weekday:'short',month:'short'})+'</div><div class="h">'+esc(e.headline)+'</div><div class="l">S&P 500 fund: '+pc(e.fund.wtd)+' week to date. Best sector '+esc(e.best[1]+' '+e.best[0])+' '+pc(e.best[2])+', worst '+esc(e.worst[1]+' '+e.worst[0])+' '+pc(e.worst[2])+'.'+(e.top?' Top stock '+esc(e.top[0])+' '+pc(e.top[1])+', bottom '+esc(e.bottom[0])+' '+pc(e.bottom[1])+'.':'')+'</div></div>'}).join('')+'</div>';
 return h+'</section>'}
 function foot(){var fs=(R&&R.fund&&R.fund.funds)||[];$('rrfoot').innerHTML='<b>How this works.</b> Holdings come from the funds’ own quarterly reports to the SEC (Form N-PORT): S&P 500 index funds from Vanguard, Fidelity and State Street (weights averaged), plus target-date funds from Vanguard, Fidelity, Schwab, BlackRock, JPMorgan and State Street. Popular index funds and ETFs use their real Yahoo Finance prices. Sectors use the SEC’s industry codes. Prices are end-of-day from Yahoo Finance, updated Monday, Wednesday and Friday after the close. S&P 500 fund numbers in the headline use the Vanguard S&P 500 ETF (VOO) price. Sector and target-date moves are estimates built from current holdings and weights, not official fund returns. "On a $50,000 balance" is a hypothetical illustration, not anyone’s actual account. Big-money data comes from 13F filings on the Big Money Research tab.<br><br><b>Not financial advice, investment advice, or legal advice. Just opinions and thoughts.</b> Nothing here says to buy, sell or change anything in your retirement account. If you’re worried about your plan, talk to a licensed professional or your plan’s advisor.'}
-function render(){if(!R)return;hero();$('rrbody').innerHTML=secSection()+movers()+conc()+fundsSection()+tdSection()+peak()+dip()+feed();foot()}
+function render(){if(!R)return;hero();$('rrbody').innerHTML=secSection()+tdSection()+movers()+conc()+fundsSection()+peak()+dip()+feed();foot()}
 function load(){if(LOADED)return;LOADED=true;var b='?t='+Math.floor(Date.now()/3e5);
 Promise.all([fetch('https://raw.githubusercontent.com/pshah019/ai-capital-web/main/ret.json'+b).then(function(r){return r.json()}),fetch('https://raw.githubusercontent.com/pshah019/ai-capital-web/main/ret-notes.json'+b).then(function(r){return r.ok?r.json():null}).catch(function(){return null})]).then(function(a){R=a[0];N=a[1];render()}).catch(function(){LOADED=false;$('rrhero').innerHTML='<div class="rrempty">Couldn’t load this week’s data. Try again in a bit.</div>'})}
 document.addEventListener('click',function(e){if(!e.target.closest)return;
