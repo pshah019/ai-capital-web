@@ -61,7 +61,10 @@ console.log('prices', Object.keys(px).length, 'of', all.length);
 if (!px.VTI) throw new Error('no VTI prices');
 
 // ---- key dates
-const dates = [...px.VTI.keys()].sort();
+// trading dates = days most series agree on (one feed missing today's bar can't shift the date)
+const dcount = new Map(); const nSer = Object.keys(px).length;
+for (const m of Object.values(px)) for (const d of m.keys()) dcount.set(d, (dcount.get(d) || 0) + 1);
+const dates = [...dcount.entries()].filter(([, c]) => c >= nSer * 0.5).map(([d]) => d).sort();
 const last = dates.at(-1);
 const dow = d => new Date(d + 'T12:00:00Z').getUTCDay();
 const mondayOf = d => { const x = new Date(d + 'T12:00:00Z'); const k = (x.getUTCDay() + 6) % 7; x.setUTCDate(x.getUTCDate() - k); return x.toISOString().slice(0, 10); };
