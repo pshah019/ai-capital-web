@@ -134,9 +134,18 @@ const spShare = H.sectorShare;
 const techOf = sh => +sh.filter(([k]) => TECHSET.includes(k)).reduce((a, [, v]) => a + v, 0).toFixed(1);
 const funds = FUNDS.map(([t, name, co, kind]) => {
   if (!px[t]) return null;
-  const st = stats(dates.map(d => closeOn(px[t], d)));
+  // mutual funds post their price in the evening; use the fund's own latest posted day
+  const own = [...px[t].keys()].sort();
+  let fl = own.at(-1);
+  if (fl === last && own.length > 1 && px[t].get(fl) === px[t].get(own.at(-2))) fl = own.at(-2);
+  const ds = dates.filter(d => d <= fl);
+  const ser = ds.map(d => closeOn(px[t], d));
+  const at = d => closeOn(px[t], d);
+  const L = at(fl); let pk = -Infinity, pkd = null; ser.forEach((v, i) => { if (v != null && v > pk) { pk = v; pkd = ds[i]; } });
+  const pd = ds.at(-2);
+  const st = { d1: pct(L, at(pd)), wtd: pct(L, at(weekStart)), since: pct(L, at(sinceRef < fl ? sinceRef : pd)), ytd: pct(L, at(yearRef)), offPeak: pct(L, pk), peakDate: pkd };
   const mix = kind === 'sp' ? spShare : kind === 'tm' ? tmShare : null;
-  return { t, name, co, kind, p: +closeOn(px[t], last).toFixed(2), d1: st.d1, wtd: st.wtd, since: st.since, ytd: st.ytd, offPeak: st.offPeak, peakDate: st.peakDate, techPct: mix ? techOf(mix) : null, mix: mix ? mix.filter(x => x[1] >= 0.5) : null };
+  return { t, name, co, kind, asOf: fl, p: +L.toFixed(2), d1: st.d1, wtd: st.wtd, since: st.since, ytd: st.ytd, offPeak: st.offPeak, peakDate: st.peakDate, techPct: mix ? techOf(mix) : null, mix: mix ? mix.filter(x => x[1] >= 0.5) : null };
 }).filter(Boolean);
 const targetDate = H.targetDate.filter(f => f.year).map(f => {
   const tot = Object.values(f.mix).reduce((a, b) => a + b, 0) || 100;
@@ -181,7 +190,7 @@ const out = {
   fund: { name: H.fund.name, ...fundS }, holdingsAsOf: H.asOf, top10: H.top10,
   top10List: rows.slice(0, 10).map(r => [r.t, +r.w.toFixed(2)]),
   sectors, r70, gainers, losers, dip, targetDate, funds,
-  totalMarket: H.totalMarket ? { top10: H.totalMarket.top10, topList: H.totalMarket.topList, techPct: techOf(tmShare) } : null, spTechPct: techOf(spShare),
+  totalMarket: H.totalMarket ? { top10: H.totalMarket.top10, topList: Object.entries(H.totalMarket.topList.reduce((a, [k, v]) => (a[k] = +((a[k] || 0) + v).toFixed(2), a), {})), techPct: techOf(tmShare) } : null, spTechPct: techOf(spShare),
   f13: F13 ? { Q: F13.Q, P: F13.P } : null,
   feed: [...HIST].reverse().slice(0, 15),
 };
