@@ -70,6 +70,21 @@ const prevDay = dates.at(-2);
 const prevUpd = (HIST.filter(h => h.date < last).at(-1) || {}).date;
 const sinceRef = prevUpd && dates.includes(prevUpd) ? prevUpd : prevDay;
 const yearRef = [...dates].reverse().find(d => d.slice(0, 4) < last.slice(0, 4)) || dates[0];
+// extra lookback periods: 1 month, 3 months, and the last 3 quarter-ends (other than Dec 31, which is YTD)
+const fmtD = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const EXTRA = [];
+if (dates.length > 22) EXTRA.push({ k: 'm1', label: '1 month', date: dates.at(-22) });
+if (dates.length > 64) EXTRA.push({ k: 'm3', label: '3 months', date: dates.at(-64) });
+{
+  const qes = [];
+  for (const y of [+last.slice(0, 4) - 1, +last.slice(0, 4)]) for (const md of ['03-31', '06-30', '09-30', '12-31']) qes.push(y + '-' + md);
+  const refs = qes.map(q => [q, [...dates].reverse().find(d => d <= q)]).filter(([q, d]) => d && d > dates[0] && q < last && d !== yearRef);
+  refs.slice(-3).reverse().forEach(([q, d], i) => {
+    const mo = +q.slice(5, 7), qn = Math.ceil(mo / 3);
+    EXTRA.push({ k: 'q' + i, label: 'Since ' + fmtD(q) + ' (Q' + qn + ' end)', date: d });
+  });
+}
+const extraMoves = (L, at) => Object.fromEntries(EXTRA.map(e => [e.k, pct(L, at(e.date))]));
 const isWrap = dow(last) === 5;
 
 function closeOn(m, d) { if (m.has(d)) return m.get(d); let best = null; for (const [k, v] of m) if (k <= d) best = v; return best; }
@@ -81,7 +96,7 @@ for (const [t, n, w, sec] of H.holdings) {
   const m = px[t]; if (!m) continue;
   const p = closeOn(m, last); if (p == null) continue;
   let pk = -Infinity, pkd = null; for (const [d, v] of m) if (v > pk) { pk = v; pkd = d; }
-  rows.push({ t, n, w, sec, p: +p.toFixed(2), d1: pct(p, closeOn(m, prevDay)), wtd: pct(p, closeOn(m, weekStart)), since: pct(p, closeOn(m, sinceRef)), ytd: pct(p, closeOn(m, yearRef)), offPeak: pct(p, pk), peakDate: pkd });
+  rows.push({ t, n, w, sec, p: +p.toFixed(2), d1: pct(p, closeOn(m, prevDay)), wtd: pct(p, closeOn(m, weekStart)), since: pct(p, closeOn(m, sinceRef)), ytd: pct(p, closeOn(m, yearRef)), offPeak: pct(p, pk), peakDate: pkd, ...extraMoves(p, d => closeOn(m, d)) });
 }
 
 // ---- weighted indexes (fixed current fund weights; an approximation)
@@ -98,7 +113,7 @@ function stats(series) {
   const at = d => series[dates.indexOf(d)];
   const L = series.at(-1); let pk = -Infinity, pkd = null;
   series.forEach((v, i) => { if (v != null && v > pk) { pk = v; pkd = dates[i]; } });
-  return { d1: pct(L, at(prevDay)), wtd: pct(L, at(weekStart)), since: pct(L, at(sinceRef)), ytd: pct(L, at(yearRef)), offPeak: pct(L, pk), peakDate: pkd, spark: series.slice(-66).map(v => v == null ? null : +v.toFixed(4)) };
+  return { d1: pct(L, at(prevDay)), wtd: pct(L, at(weekStart)), since: pct(L, at(sinceRef)), ytd: pct(L, at(yearRef)), offPeak: pct(L, pk), peakDate: pkd, ...extraMoves(L, at), spark: series.slice(-66).map(v => v == null ? null : +v.toFixed(4)) };
 }
 // fund-level numbers use the real Vanguard S&P 500 ETF (VOO) price; sector numbers are weight-based estimates
 const fundS = px.VOO ? stats(dates.map(d => closeOn(px.VOO, d))) : stats(indexSeries(rows));
@@ -108,7 +123,7 @@ for (const sec of [...new Set(rows.map(r => r.sec))]) {
   const list = rows.filter(r => r.sec === sec); const s = indexSeries(list); if (!s) continue;
   const st = stats(s);
   const byW = [...list].filter(r => r.wtd != null).sort((a, b) => b.wtd - a.wtd);
-  sectors.push({ sec, emoji: EMOJI[sec] || '📦', share: +(shareMap[sec] || 0).toFixed(2), n: list.length, ...st, best: byW.slice(0, 3).map(r => [r.t, r.wtd]), worst: byW.slice(-3).reverse().map(r => [r.t, r.wtd]), top: [...list].sort((a, b) => b.w - a.w).slice(0, 6).map(r => [r.t, +r.w.toFixed(2), r.wtd]) });
+  sectors.push({ sec, emoji: EMOJI[sec] || '📦', share: +(shareMap[sec] || 0).toFixed(2), n: list.length, ...st, best: byW.slice(0, 3).map(r => [r.t, r.wtd]), worst: byW.slice(-3).reverse().map(r => [r.t, r.wtd]), top: [...list].sort((a, b) => b.w - a.w).slice(0, 6).map(r => [r.t, +r.w.toFixed(2), r.wtd, Object.fromEntries(['d1', 'wtd', 'since', 'ytd', 'offPeak', ...EXTRA.map(x => x.k)].map(k => [k, r[k]]))]) });
 }
 sectors.sort((a, b) => b.share - a.share);
 
@@ -143,9 +158,9 @@ const funds = FUNDS.map(([t, name, co, kind]) => {
   const at = d => closeOn(px[t], d);
   const L = at(fl); let pk = -Infinity, pkd = null; ser.forEach((v, i) => { if (v != null && v > pk) { pk = v; pkd = ds[i]; } });
   const pd = ds.at(-2);
-  const st = { d1: pct(L, at(pd)), wtd: pct(L, at(weekStart)), since: pct(L, at(sinceRef < fl ? sinceRef : pd)), ytd: pct(L, at(yearRef)), offPeak: pct(L, pk), peakDate: pkd };
+  const st = { d1: pct(L, at(pd)), wtd: pct(L, at(weekStart)), since: pct(L, at(sinceRef < fl ? sinceRef : pd)), ytd: pct(L, at(yearRef)), offPeak: pct(L, pk), peakDate: pkd, ...extraMoves(L, at) };
   const mix = kind === 'sp' ? spShare : kind === 'tm' ? tmShare : null;
-  return { t, name, co, kind, asOf: fl, p: +L.toFixed(2), d1: st.d1, wtd: st.wtd, since: st.since, ytd: st.ytd, offPeak: st.offPeak, peakDate: st.peakDate, techPct: mix ? techOf(mix) : null, mix: mix ? mix.filter(x => x[1] >= 0.5) : null };
+  return { t, name, co, kind, asOf: fl, p: +L.toFixed(2), d1: st.d1, wtd: st.wtd, since: st.since, ytd: st.ytd, offPeak: st.offPeak, peakDate: st.peakDate, ...Object.fromEntries(EXTRA.map(x => [x.k, st[x.k]])), techPct: mix ? techOf(mix) : null, mix: mix ? mix.filter(x => x[1] >= 0.5) : null };
 }).filter(Boolean);
 const targetDate = H.targetDate.filter(f => f.year).map(f => {
   const tot = Object.values(f.mix).reduce((a, b) => a + b, 0) || 100;
@@ -154,7 +169,7 @@ const targetDate = H.targetDate.filter(f => f.year).map(f => {
   const look = tmShare.map(([k, v]) => [k, +(f.mix.usStock * v / 100).toFixed(1)]).filter(x => x[1] >= 0.3);
   look.push(['International stocks', +f.mix.intlStock.toFixed(1)], ['Bonds', +(f.mix.usBond + f.mix.intlBond + f.mix.tips).toFixed(1)], ['Cash & other', +f.mix.other.toFixed(1)]);
   const techPct = +(f.mix.usStock * techOf(tmShare) / 100).toFixed(1);
-  return { fam: f.fam || 'Vanguard', year: f.year, name: f.name, mix: f.mix, look: look.filter(x => x[1] >= 0.3).sort((a, b) => b[1] - a[1]), techPct, stockPct: +(f.mix.usStock + f.mix.intlStock).toFixed(1), bondPct: +(f.mix.usBond + f.mix.intlBond + f.mix.tips).toFixed(1), d1: st.d1, wtd: st.wtd, since: st.since, ytd: st.ytd, offPeak: st.offPeak, peakDate: st.peakDate };
+  return { fam: f.fam || 'Vanguard', year: f.year, name: f.name, mix: f.mix, look: look.filter(x => x[1] >= 0.3).sort((a, b) => b[1] - a[1]), techPct, stockPct: +(f.mix.usStock + f.mix.intlStock).toFixed(1), bondPct: +(f.mix.usBond + f.mix.intlBond + f.mix.tips).toFixed(1), d1: st.d1, wtd: st.wtd, since: st.since, ytd: st.ytd, offPeak: st.offPeak, peakDate: st.peakDate, ...Object.fromEntries(EXTRA.map(x => [x.k, st[x.k]])) };
 });
 
 // ---- headline (rule-based)
@@ -185,7 +200,7 @@ const entry = { date: last, kind, wrap: isWrap, headline, lead, fund: { d1: fund
 HIST = HIST.filter(h => h.date !== last); HIST.push(entry); HIST = HIST.slice(-40);
 
 const out = {
-  updated: new Date().toISOString(), asOf: last, isWrap, kind, weekStart, sinceRef, prevDay,
+  updated: new Date().toISOString(), asOf: last, isWrap, kind, weekStart, sinceRef, prevDay, periods: EXTRA,
   headline, lead, per50k,
   fund: { name: H.fund.name, ...fundS }, holdingsAsOf: H.asOf, top10: H.top10,
   top10List: rows.slice(0, 10).map(r => [r.t, +r.w.toFixed(2)]),
