@@ -38,6 +38,9 @@ async function chart(t) {
         if (!res || !res.timestamp) return null;
         const q = res.indicators.quote[0]; const m = new Map();
         res.timestamp.forEach((ts, k) => { const c = q.close[k]; if (c != null) m.set(new Date((ts + (res.meta.gmtoffset || 0)) * 1000).toISOString().slice(0, 10), c); });
+        // if the daily history hasn't caught up yet, add today's bar from the latest quote
+        const mt = res.meta.regularMarketTime, mp = res.meta.regularMarketPrice;
+        if (mt && mp != null) { const md = new Date((mt + (res.meta.gmtoffset || 0)) * 1000).toISOString().slice(0, 10); const lastKey = [...m.keys()].sort().at(-1); if (!lastKey || md > lastKey) m.set(md, mp); }
         return m;
       }
       if (r.status === 404) return null;
