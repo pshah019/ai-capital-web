@@ -901,6 +901,26 @@ if(location.hash==='#bigmoney')load();
 .rrdisc{font-size:13px;line-height:1.55;color:#c7d0e0;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);border-radius:12px;padding:10px 14px;margin:0 0 14px}
 .rrfoot{font-size:12px;line-height:1.6;color:var(--ink-dim)}
 .rrempty{padding:30px;text-align:center;color:var(--ink-dim)}
+/* compact hero */
+.rrhero{padding:14px 16px!important}
+.rrhero .rrkick{font-size:10.5px}
+.rrhero .rrh1{font-size:clamp(17px,2vw,22px);margin:6px 0 4px;line-height:1.25}
+.rrhero .rrlead{font-size:13px;line-height:1.45}
+.rrhero .rrstats{gap:6px;margin-top:10px}
+.rrhero .rrstat{padding:6px 10px;border-radius:10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rrhero .rrstat .k{font-size:10px}
+.rrhero .rrstat .v{font-size:16px;margin:0}
+.rrhero .rrstat .s{display:none}
+.rrhero .rrspark{height:30px!important;max-height:30px!important;margin-top:8px}
+.rrhero .rrsparkcap{font-size:10px;margin-top:2px}
+.rrhero .rrnote{margin-top:10px;padding:2px 0 2px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.rrhero .rrnote h4{margin:0;font-size:11.5px}
+.rrhero .rrnote .it{flex-basis:100%;font-size:13px;margin:4px 0}
+.rrhero .rrnote:not(.open) .it,.rrhero .rrnote:not(.open) .rrsub{display:none}
+.rrhero .rrnote .rrbtn{margin-top:0!important;padding:4px 10px;font-size:11.5px}
+.rrhero .rrnote .rrsub{flex-basis:100%}
+@media(max-width:820px){.rrhero .rrstats{grid-template-columns:1fr 1fr}}
+
 .rrfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
 .rrfc{border:1.5px solid #3b4b6b;background:#111a2c;border-radius:14px;padding:12px;text-align:left;color:var(--ink);font:inherit;cursor:pointer;transition:.15s;position:relative}
 .rrfc:hover{border-color:#7dd3fc;transform:translateY(-1px)}
@@ -961,7 +981,7 @@ h+='<div class="rrstats">'+
 '<div class="rrstat"><div class="k">On a $50,000 balance</div><div class="v '+cl(R.per50k)+'">'+money(R.per50k)+'</div><div class="s">'+wk+', if it were all in an S&P 500 index fund</div></div>'+
 '<div class="rrstat"><div class="k">Year to date</div><div class="v '+cl(f.ytd)+'">'+pc(f.ytd)+'</div><div class="s">Since Dec 31</div></div></div>';
 h+=spark(f.spark)+'<div class="rrsparkcap"><span>~3 months ago</span><span>S&P 500 index fund (VOO price)</span><span>'+dt(R.asOf)+'</span></div>';
-if(N&&N.items&&N.items.length){h+='<div class="rrnote" id="rrnote"><h4>🧠 What happened, in plain English</h4>'+N.items.map(function(it,i){return '<p class="it'+(i>1?' more':'')+'"><b>'+esc(it.h)+'</b> '+esc(it.t)+'</p>'}).join('')+(N.items.length>2?'<button class="rrbtn" id="rrnotebtn" style="margin-top:6px">Read the full note <span class="ch">▾</span></button>':'')+'<div class="rrsub" style="margin-top:8px">Written '+dt(N.written,{year:'numeric'})+'. Updated every Friday.</div></div>'}
+if(N&&N.items&&N.items.length){h+='<div class="rrnote" id="rrnote"><h4>🧠 What happened, in plain English</h4>'+N.items.map(function(it,i){return '<p class="it'+(i>1?' more':'')+'"><b>'+esc(it.h)+'</b> '+esc(it.t)+'</p>'}).join('')+(N.items.length?'<button class="rrbtn" id="rrnotebtn" style="margin-top:6px">Read the full note <span class="ch">▾</span></button>':'')+'<div class="rrsub" style="margin-top:8px">Written '+dt(N.written,{year:'numeric'})+'. Updated every Friday.</div></div>'}
 $('rrhero').innerHTML=h}
 function secSection(){var S=R.sectors.filter(function(s){return s.share>=0.3});var big=S.filter(function(s){return s.share>=1.5&&s[P]!=null});
 var wo=big.slice().sort(function(a,b){return a[P]-b[P]})[0],be=big.slice().sort(function(a,b){return b[P]-a[P]})[0];
