@@ -10,6 +10,22 @@ let F13 = null; try { F13 = JSON.parse(await readFile('f13.json', 'utf8')); } ca
 let HIST = []; try { HIST = JSON.parse(await readFile('ret-history.json', 'utf8')); } catch {}
 
 const ETFS = { usStock: 'VTI', intlStock: 'VXUS', usBond: 'BND', intlBond: 'BNDX', tips: 'VTIP' };
+// Popular index funds & ETFs people hold in 401(k)s and IRAs: real prices; sector mix from fund holdings
+const FUNDS = [
+  ['VOO', 'Vanguard S&P 500 ETF', 'Vanguard', 'sp'],
+  ['SPY', 'SPDR S&P 500 ETF', 'State Street', 'sp'],
+  ['IVV', 'iShares Core S&P 500 ETF', 'BlackRock', 'sp'],
+  ['FXAIX', 'Fidelity 500 Index Fund', 'Fidelity', 'sp'],
+  ['SWPPX', 'Schwab S&P 500 Index Fund', 'Schwab', 'sp'],
+  ['VTI', 'Vanguard Total Stock Market ETF', 'Vanguard', 'tm'],
+  ['ITOT', 'iShares Core S&P Total US Stock Market ETF', 'BlackRock', 'tm'],
+  ['SCHB', 'Schwab US Broad Market ETF', 'Schwab', 'tm'],
+  ['FSKAX', 'Fidelity Total Market Index Fund', 'Fidelity', 'tm'],
+  ['QQQ', 'Invesco QQQ (Nasdaq-100)', 'Invesco', 'ndx'],
+  ['VXUS', 'Vanguard Total International Stock ETF', 'Vanguard', 'intl'],
+  ['BND', 'Vanguard Total Bond Market ETF', 'Vanguard', 'bond'],
+];
+const TECHSET = ['Technology', 'Semiconductors', 'Communications & Media'];
 const EMOJI = { 'Technology': '💻', 'Semiconductors': '🔌', 'Financials': '🏦', 'Healthcare': '🩺', 'Consumer & Retail': '🛍️', 'Consumer Staples': '🛒', 'Communications & Media': '📺', 'Industrials': '🏭', 'Energy': '🛢️', 'Utilities': '💡', 'Real Estate': '🏠', 'Materials & Mining': '⛏️', 'Autos & EVs': '🚗', 'Aerospace & Defense': '✈️', 'Other': '📦' };
 
 async function chart(t) {
@@ -33,7 +49,7 @@ async function chart(t) {
 
 // ---- fetch prices (small concurrency)
 const tickers = H.holdings.map(h => h[0]);
-const all = [...new Set([...tickers, ...Object.values(ETFS), 'VOO'])];
+const all = [...new Set([...tickers, ...Object.values(ETFS), 'VOO', ...FUNDS.map(f => f[0])])];
 const px = {};
 for (let i = 0; i < all.length; i += 4) {
   const batch = all.slice(i, i + 4);
@@ -113,11 +129,23 @@ const dip = r70.filter(r => r.offPeak != null && r.offPeak <= -15 && r.bm).sort(
 // ---- target-date funds
 const etfStats = {};
 for (const [k, t] of Object.entries(ETFS)) if (px[t]) { const s = dates.map(d => closeOn(px[t], d)); etfStats[k] = s; }
+const tmShare = (H.totalMarket && H.totalMarket.sectorShare) || H.sectorShare;
+const spShare = H.sectorShare;
+const techOf = sh => +sh.filter(([k]) => TECHSET.includes(k)).reduce((a, [, v]) => a + v, 0).toFixed(1);
+const funds = FUNDS.map(([t, name, co, kind]) => {
+  if (!px[t]) return null;
+  const st = stats(dates.map(d => closeOn(px[t], d)));
+  const mix = kind === 'sp' ? spShare : kind === 'tm' ? tmShare : null;
+  return { t, name, co, kind, p: +closeOn(px[t], last).toFixed(2), d1: st.d1, wtd: st.wtd, since: st.since, ytd: st.ytd, offPeak: st.offPeak, peakDate: st.peakDate, techPct: mix ? techOf(mix) : null, mix: mix ? mix.filter(x => x[1] >= 0.5) : null };
+}).filter(Boolean);
 const targetDate = H.targetDate.filter(f => f.year).map(f => {
   const tot = Object.values(f.mix).reduce((a, b) => a + b, 0) || 100;
   const series = dates.map((d, i) => { let v = 0, ww = 0; for (const [k, s] of Object.entries(etfStats)) { const w = f.mix[k] || 0; if (w && s[i] != null && s[0]) { v += w * s[i] / s[0]; ww += w; } } return ww ? v / ww : null; });
   const st = stats(series);
-  return { fam: f.fam || 'Vanguard', year: f.year, name: f.name, mix: f.mix, stockPct: +(f.mix.usStock + f.mix.intlStock).toFixed(1), bondPct: +(f.mix.usBond + f.mix.intlBond + f.mix.tips).toFixed(1), d1: st.d1, wtd: st.wtd, since: st.since, ytd: st.ytd, offPeak: st.offPeak, peakDate: st.peakDate };
+  const look = tmShare.map(([k, v]) => [k, +(f.mix.usStock * v / 100).toFixed(1)]).filter(x => x[1] >= 0.3);
+  look.push(['International stocks', +f.mix.intlStock.toFixed(1)], ['Bonds', +(f.mix.usBond + f.mix.intlBond + f.mix.tips).toFixed(1)], ['Cash & other', +f.mix.other.toFixed(1)]);
+  const techPct = +(f.mix.usStock * techOf(tmShare) / 100).toFixed(1);
+  return { fam: f.fam || 'Vanguard', year: f.year, name: f.name, mix: f.mix, look: look.filter(x => x[1] >= 0.3).sort((a, b) => b[1] - a[1]), techPct, stockPct: +(f.mix.usStock + f.mix.intlStock).toFixed(1), bondPct: +(f.mix.usBond + f.mix.intlBond + f.mix.tips).toFixed(1), d1: st.d1, wtd: st.wtd, since: st.since, ytd: st.ytd, offPeak: st.offPeak, peakDate: st.peakDate };
 });
 
 // ---- headline (rule-based)
@@ -152,7 +180,8 @@ const out = {
   headline, lead, per50k,
   fund: { name: H.fund.name, ...fundS }, holdingsAsOf: H.asOf, top10: H.top10,
   top10List: rows.slice(0, 10).map(r => [r.t, +r.w.toFixed(2)]),
-  sectors, r70, gainers, losers, dip, targetDate,
+  sectors, r70, gainers, losers, dip, targetDate, funds,
+  totalMarket: H.totalMarket ? { top10: H.totalMarket.top10, topList: H.totalMarket.topList, techPct: techOf(tmShare) } : null, spTechPct: techOf(spShare),
   f13: F13 ? { Q: F13.Q, P: F13.P } : null,
   feed: [...HIST].reverse().slice(0, 15),
 };

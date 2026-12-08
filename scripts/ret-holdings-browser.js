@@ -162,6 +162,30 @@ const secShare = {};
 for (const h of hold) secShare[h.sec] = (secShare[h.sec] || 0) + h.w;
 const totEq = hold.reduce((a, h) => a + h.w, 0);
 
+// ---- Total US stock market fund (what VTI / ITOT / SCHB-type funds hold): sector mix
+__P.stage = 'total-market';
+const secByCik = {}; hold.forEach(h => { secByCik[h.cik] = h.sec; });
+let totalMarket = null;
+{
+  const docs = await seriesDocs(36405);
+  const d = docs.find(x => /TOTAL STOCK MARKET INDEX FUND/.test(x.name.toUpperCase()));
+  if (d) {
+    const tm = parse(d.xml);
+    const rows = tm.rows.filter(r => r.cat === 'EC' && r.pct > 0).sort((a, b) => b.pct - a.pct);
+    const totW = rows.reduce((a, r) => a + r.pct, 0) || 100;
+    const share = {}; let cov = 0, n = 0; const top = [];
+    for (const r of rows) {
+      if (cov / totW > 0.95 || n >= 1600) break;
+      n++;
+      const cik = matchName(r.n) || matchName(r.title); if (!cik) continue;
+      if (!(cik in secByCik)) { const sj = await sec(`https://data.sec.gov/submissions/CIK${pad(cik)}.json`); secByCik[cik] = sj ? sicSector(sj.sic, sj.name) : 'Other'; if (secByCik[cik] === 'Other' && sj && /REIT|REALTY|PROPERT/i.test(sj.name)) secByCik[cik] = 'Real Estate'; }
+      share[secByCik[cik]] = (share[secByCik[cik]] || 0) + r.pct; cov += r.pct;
+      if (top.length < 10) top.push([pickTicker(cik, r.title + ' ' + r.n) || r.n, +(r.pct / totW * 100).toFixed(2)]);
+    }
+    totalMarket = { name: tm.name, n: rows.length, coveredPct: +(cov / totW * 100).toFixed(1), top10: +top.reduce((a, x) => a + x[1], 0).toFixed(2), topList: top, sectorShare: Object.entries(share).map(([k, v]) => [k, +(v / cov * 100).toFixed(2)]).sort((a, b) => b[1] - a[1]) };
+  }
+}
+
 // ---- Target-date families (fund-of-funds look-through, classified by holding type/name)
 const TDF = [
   { fam: 'Vanguard', cik: 752177, re: /VANGUARD TARGET RETIREMENT (\d{4}) FUND/ },
@@ -170,6 +194,7 @@ const TDF = [
   { fam: 'T. Rowe Price', cik: 1177017, re: /T\.? ?ROWE PRICE RETIREMENT (\d{4}) FUND/ },
   { fam: 'JPMorgan', cik: 1217286, re: /SMARTRETIREMENT (?:BLEND )?(\d{4}) FUND/ },
   { fam: 'State Street', cik: 1107414, re: /STATE STREET TARGET RETIREMENT (\d{4}) FUND/ },
+  { fam: 'Schwab', cik: 904333, re: /SCHWAB TARGET (\d{4}) INDEX FUND/ },
 ];
 function kindOf(r) {
   const n = (r.n + ' ' + r.title).toUpperCase();
@@ -207,6 +232,7 @@ window.__RH = JSON.stringify({
   top10: +hold.slice(0, 10).reduce((a, h) => a + h.w, 0).toFixed(2),
   holdings: hold.map(h => [h.t, h.n, +h.w.toFixed(4), h.sec]),
   sectorShare: Object.entries(secShare).map(([k, v]) => [k, +v.toFixed(2)]).sort((a, b) => b[1] - a[1]),
+  totalMarket,
   targetDate: td,
 });
 } catch (e) { __P.err = String(e && e.stack || e).slice(0, 500); } })();
