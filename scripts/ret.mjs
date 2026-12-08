@@ -28,6 +28,7 @@ const FUNDS = [
 const TECHSET = ['Technology', 'Semiconductors', 'Communications & Media'];
 const EMOJI = { 'Technology': '💻', 'Semiconductors': '🔌', 'Financials': '🏦', 'Healthcare': '🩺', 'Consumer & Retail': '🛍️', 'Consumer Staples': '🛒', 'Communications & Media': '📺', 'Industrials': '🏭', 'Energy': '🛢️', 'Utilities': '💡', 'Real Estate': '🏠', 'Materials & Mining': '⛏️', 'Autos & EVs': '🚗', 'Aerospace & Defense': '✈️', 'Other': '📦' };
 
+const NAMES = {};
 async function chart(t) {
   const sym = t.replace('.', '-');
   for (let i = 0; i < 3; i++) {
@@ -36,8 +37,11 @@ async function chart(t) {
       if (r.ok) {
         const j = await r.json(); const res = j.chart && j.chart.result && j.chart.result[0];
         if (!res || !res.timestamp) return null;
+        NAMES[t] = res.meta.longName || res.meta.shortName || '';
         const q = res.indicators.quote[0]; const m = new Map();
-        res.timestamp.forEach((ts, k) => { const c = q.close[k]; if (c != null) m.set(new Date((ts + (res.meta.gmtoffset || 0)) * 1000).toISOString().slice(0, 10), c); });
+        // dividend/distribution-adjusted closes, so fund payouts (big in December) don't look like losses
+        const ac = res.indicators.adjclose && res.indicators.adjclose[0] && res.indicators.adjclose[0].adjclose;
+        res.timestamp.forEach((ts, k) => { const c = ac && ac[k] != null ? ac[k] : q.close[k]; if (c != null) m.set(new Date((ts + (res.meta.gmtoffset || 0)) * 1000).toISOString().slice(0, 10), c); });
         // if the daily history hasn't caught up yet, add today's bar from the latest quote
         const mt = res.meta.regularMarketTime, mp = res.meta.regularMarketPrice;
         if (mt && mp != null) { const md = new Date((mt + (res.meta.gmtoffset || 0)) * 1000).toISOString().slice(0, 10); const lastKey = [...m.keys()].sort().at(-1); if (!lastKey || md > lastKey) m.set(md, mp); }
@@ -52,7 +56,10 @@ async function chart(t) {
 
 // ---- fetch prices (small concurrency)
 const tickers = H.holdings.map(h => h[0]);
-const all = [...new Set([...tickers, ...Object.values(ETFS), 'VOO', ...FUNDS.map(f => f[0])])];
+// target-date share classes: every Fidelity class, up to 4 classes per fund for other companies
+const tdTick = f => (f.tickers || []).slice(0, f.fam === 'Fidelity' ? 20 : 4);
+const TDT = H.targetDate.flatMap(tdTick);
+const all = [...new Set([...tickers, ...Object.values(ETFS), 'VOO', ...FUNDS.map(f => f[0]), ...TDT])];
 const px = {};
 for (let i = 0; i < all.length; i += 4) {
   const batch = all.slice(i, i + 4);
@@ -153,9 +160,9 @@ for (const [k, t] of Object.entries(ETFS)) if (px[t]) { const s = dates.map(d =>
 const tmShare = (H.totalMarket && H.totalMarket.sectorShare) || H.sectorShare;
 const spShare = H.sectorShare;
 const techOf = sh => +sh.filter(([k]) => TECHSET.includes(k)).reduce((a, [, v]) => a + v, 0).toFixed(1);
-const funds = FUNDS.map(([t, name, co, kind]) => {
+// real stats for one ticker; mutual funds post their price in the evening, so use the fund's own latest posted day
+function ownStats(t) {
   if (!px[t]) return null;
-  // mutual funds post their price in the evening; use the fund's own latest posted day
   const own = [...px[t].keys()].sort();
   let fl = own.at(-1);
   if (fl === last && own.length > 1 && px[t].get(fl) === px[t].get(own.at(-2))) fl = own.at(-2);
@@ -164,18 +171,26 @@ const funds = FUNDS.map(([t, name, co, kind]) => {
   const at = d => closeOn(px[t], d);
   const L = at(fl); let pk = -Infinity, pkd = null; ser.forEach((v, i) => { if (v != null && v > pk) { pk = v; pkd = ds[i]; } });
   const pd = ds.at(-2);
-  const st = { d1: pct(L, at(pd)), wtd: pct(L, at(weekStart)), since: pct(L, at(sinceRef < fl ? sinceRef : pd)), ytd: pct(L, at(yearRef)), offPeak: pct(L, pk), peakDate: pkd, ...extraMoves(L, at) };
+  return { asOf: fl, p: +L.toFixed(2), d1: pct(L, at(pd)), wtd: pct(L, at(weekStart)), since: pct(L, at(sinceRef < fl ? sinceRef : pd)), ytd: pct(L, at(yearRef)), offPeak: pct(L, pk), peakDate: pkd, ...extraMoves(L, at) };
+}
+const funds = FUNDS.map(([t, name, co, kind]) => {
+  const st = ownStats(t); if (!st) return null;
+  const fl = st.asOf, L = st.p;
   const mix = kind === 'sp' ? spShare : kind === 'tm' ? tmShare : null;
   return { t, name, co, kind, asOf: fl, p: +L.toFixed(2), d1: st.d1, wtd: st.wtd, since: st.since, ytd: st.ytd, offPeak: st.offPeak, peakDate: st.peakDate, ...Object.fromEntries(EXTRA.map(x => [x.k, st[x.k]])), techPct: mix ? techOf(mix) : null, mix: mix ? mix.filter(x => x[1] >= 0.5) : null };
 }).filter(Boolean);
-const targetDate = H.targetDate.filter(f => f.year).map(f => {
+const isRetail = n => !/Class|Premier|Advisor|K6|\bK\b|Institutional|Instl|Inst\b|Investor Shares? II|Admiral|Select|Trust/i.test(n);
+const targetDate = H.targetDate.map(f => {
   const tot = Object.values(f.mix).reduce((a, b) => a + b, 0) || 100;
   const series = dates.map((d, i) => { let v = 0, ww = 0; for (const [k, s] of Object.entries(etfStats)) { const w = f.mix[k] || 0; if (w && s[i] != null && s[0]) { v += w * s[i] / s[0]; ww += w; } } return ww ? v / ww : null; });
   const st = stats(series);
   const look = tmShare.map(([k, v]) => [k, +(f.mix.usStock * v / 100).toFixed(1)]).filter(x => x[1] >= 0.3);
   look.push(['International stocks', +f.mix.intlStock.toFixed(1)], ['Bonds', +(f.mix.usBond + f.mix.intlBond + f.mix.tips).toFixed(1)], ['Cash & other', +f.mix.other.toFixed(1)]);
   const techPct = +(f.mix.usStock * techOf(tmShare) / 100).toFixed(1);
-  return { fam: f.fam || 'Vanguard', year: f.year, name: f.name, mix: f.mix, look: look.filter(x => x[1] >= 0.3).sort((a, b) => b[1] - a[1]), techPct, stockPct: +(f.mix.usStock + f.mix.intlStock).toFixed(1), bondPct: +(f.mix.usBond + f.mix.intlBond + f.mix.tips).toFixed(1), d1: st.d1, wtd: st.wtd, since: st.since, ytd: st.ytd, offPeak: st.offPeak, peakDate: st.peakDate, ...Object.fromEntries(EXTRA.map(x => [x.k, st[x.k]])) };
+  const classes = tdTick(f).map(t => { const o = ownStats(t); return o ? { t, name: NAMES[t] || '', ...o } : null; }).filter(Boolean);
+  const rep = classes.find(c => isRetail(c.name)) || classes[0];
+  const real = rep ? Object.fromEntries(['d1', 'wtd', 'since', 'ytd', 'offPeak', 'peakDate', ...EXTRA.map(x => x.k)].map(k => [k, rep[k]])) : {};
+  return { fam: f.fam || 'Vanguard', series: f.series || '', year: f.year, name: f.name, classes, realT: rep ? rep.t : null, est: { wtd: st.wtd, ytd: st.ytd, offPeak: st.offPeak }, mix: f.mix, look: look.filter(x => x[1] >= 0.3).sort((a, b) => b[1] - a[1]), techPct, stockPct: +(f.mix.usStock + f.mix.intlStock).toFixed(1), bondPct: +(f.mix.usBond + f.mix.intlBond + f.mix.tips).toFixed(1), d1: st.d1, wtd: st.wtd, since: st.since, ytd: st.ytd, offPeak: st.offPeak, peakDate: st.peakDate, ...Object.fromEntries(EXTRA.map(x => [x.k, st[x.k]])), ...real };
 });
 
 // ---- headline (rule-based)

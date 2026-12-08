@@ -29,7 +29,7 @@ const tag = (b, n) => { const m = b.match(new RegExp(`<${n}>([\\s\\S]*?)</${n}>`
 function parse(xml) {
   const rows = []; const re = /<invstOrSec>([\s\S]*?)<\/invstOrSec>/g; let m;
   while ((m = re.exec(xml))) { const b = m[1]; rows.push({ n: tag(b, 'name'), title: tag(b, 'title'), cusip: tag(b, 'cusip'), pct: +tag(b, 'pctVal') || 0, val: +tag(b, 'valUSD') || 0, cat: tag(b, 'assetCat'), ctry: tag(b, 'invCountry') }); }
-  return { name: (xml.match(/<seriesName>([^<]*)/) || [])[1] || '', date: (xml.match(/<repPdDate>([^<]*)/) || [])[1] || '', net: +((xml.match(/<netAssets>([^<]*)/) || [])[1] || 0), rows };
+  return { sid: (xml.match(/<seriesId>([^<]*)/) || [])[1] || '', name: (xml.match(/<seriesName>([^<]*)/) || [])[1] || '', date: (xml.match(/<repPdDate>([^<]*)/) || [])[1] || '', net: +((xml.match(/<netAssets>([^<]*)/) || [])[1] || 0), rows };
 }
 __P.stage = 'tickers';
 const ctj = await sec('https://www.sec.gov/files/company_tickers.json');
@@ -189,7 +189,9 @@ let totalMarket = null;
 // ---- Target-date families (fund-of-funds look-through, classified by holding type/name)
 const TDF = [
   { fam: 'Vanguard', cik: 752177, re: /VANGUARD TARGET RETIREMENT (\d{4}) FUND/ },
-  { fam: 'Fidelity', cik: 880195, re: /FIDELITY FREEDOM INDEX (\d{4}) FUND/ },
+  { fam: 'Fidelity', series: 'Freedom Index', cik: 880195, re: /^FIDELITY FREEDOM INDEX (\d{4}|RETIREMENT|INCOME) FUND/ },
+  { fam: 'Fidelity', series: 'Freedom', cik: 880195, re: /^FIDELITY FREEDOM (\d{4}|RETIREMENT|INCOME) FUND/ },
+  { fam: 'Fidelity', series: 'Freedom Blend', cik: 880195, re: /^FIDELITY FREEDOM BLEND (\d{4}|RETIREMENT|INCOME) FUND/ },
   { fam: 'BlackRock', cik: 893818, re: /LIFEPATH INDEX (\d{4}) FUND/ },
   { fam: 'T. Rowe Price', cik: 1177017, re: /T\.? ?ROWE PRICE RETIREMENT (\d{4}) FUND/ },
   { fam: 'JPMorgan', cik: 1217286, re: /SMARTRETIREMENT (?:BLEND )?(\d{4}) FUND/ },
@@ -207,6 +209,8 @@ function kindOf(r) {
   return 'other';
 }
 __P.stage = 'target-date';
+const mfj = await sec('https://www.sec.gov/files/company_tickers_mf.json');
+const bySeries = {}; if (mfj && mfj.data) mfj.data.forEach(r => { (bySeries[r[1]] = bySeries[r[1]] || []).push(r[3]); });
 const td = [];
 for (const f of TDF) {
   let docs = [];
@@ -214,17 +218,18 @@ for (const f of TDF) {
   for (const d of docs) {
     const nm = d.name.toUpperCase().replace(/[®™]/g, '').replace(/\s+/g, ' ').trim();
     const m = nm.match(f.re); if (!m) continue;
-    const y = +m[1]; if (y < 2025 || y > 2075) continue;
-    if (td.some(x => x.fam === f.fam && x.year === y)) continue;
+    const y = /^\d+$/.test(m[1]) ? +m[1] : 0; if (y && (y < 2005 || y > 2075)) continue;
+    const ser = f.series || '';
+    if (td.some(x => x.fam === f.fam && (x.series || '') === ser && x.year === y)) continue;
     const p = parse(d.xml);
     const mix = { usStock: 0, intlStock: 0, usBond: 0, intlBond: 0, tips: 0, other: 0 };
     for (const r of p.rows) { if (r.pct > 0) mix[kindOf(r)] += r.pct; }
     const tot = Object.values(mix).reduce((a, b) => a + b, 0) || 100;
     for (const k in mix) mix[k] = +(mix[k] / tot * 100).toFixed(2);
-    td.push({ fam: f.fam, year: y, name: p.name.replace(/\s+/g, ' ').trim(), date: p.date, net: Math.round(p.net), mix, holdings: p.rows.filter(r => r.pct > 0.5).sort((a, b) => b.pct - a.pct).slice(0, 12).map(r => [r.n, +r.pct.toFixed(2), kindOf(r)]) });
+    td.push({ fam: f.fam, series: ser, year: y, sid: p.sid, tickers: (bySeries[p.sid] || []).sort(), name: p.name.replace(/\s+/g, ' ').trim(), date: p.date, net: Math.round(p.net), mix, holdings: p.rows.filter(r => r.pct > 0.5).sort((a, b) => b.pct - a.pct).slice(0, 12).map(r => [r.n, +r.pct.toFixed(2), kindOf(r)]) });
   }
 }
-td.sort((a, b) => a.fam.localeCompare(b.fam) || a.year - b.year);
+td.sort((a, b) => a.fam.localeCompare(b.fam) || (a.series || '').localeCompare(b.series || '') || a.year - b.year);
 __P.stage = 'done';
 window.__RH = JSON.stringify({
   built: new Date().toISOString(), asOf: sp.date, filed: sp.filed,
