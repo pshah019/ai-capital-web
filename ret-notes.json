@@ -1,14 +1,42 @@
 {
-  "asOf": "2026-12-07",
-  "written": "2026-12-07",
-  "items": [
-    {"h": "Chips did most of the damage on Monday.", "t": "Semiconductor stocks fell about 5.1% in one day, and they make up roughly 17% of a typical S&P 500 index fund. That pulled the whole fund down about 1%. On a $50,000 balance fully in an S&P 500 fund, that's about $485 in a day."},
-    {"h": "Zoom out: still up for the year.", "t": "The S&P 500 fund (tracked by the Vanguard S&P 500 ETF) is down about 7.4% from its October 6 high but still up about 5.7% since January 1. A rough patch inside a year that's still positive feels very different from a crash that erases years of gains."},
-    {"h": "Why a 'boring' index fund feels like a tech fund.", "t": "The 10 biggest companies are about 39% of a typical S&P 500 fund, and NVIDIA alone is about 8%. Add up tech, chips and communications and it's roughly 47%. When chip stocks drop, everyone with a plain index fund feels it."},
-    {"h": "The hardest-hit names are down a lot from their highs.", "t": "Among the Retirement 70, Oracle is about 62% below its peak, Intel about 61%, Applied Materials and Lam Research about 57%, NVIDIA about 45% and Micron about 44% (approximate, based on the past year's high). Chip stocks as a group are roughly 39% below their June peak."},
-    {"h": "Did big money buy the dip? Mixed.", "t": "In last quarter's filings, 21 big firms added to Intel while 8 cut. But more firms cut AMD (18) than added (8), and Broadcom was 16 cut vs 11 added. NVIDIA and Micron were basically split. Those filings are about 45 days old, so they show positioning before the latest drop."},
-    {"h": "Target-date funds are cushioning the fall.", "t": "A 2050 target-date fund (about 87-92% stocks) is estimated down about 0.8% today and around 7.3-7.6% from its peak, depending on the fund company. A 2030 fund (about half bonds) is down about 0.5% today and roughly 5.5% from its peak. More bonds means smaller swings."},
-    {"h": "Not everything fell.", "t": "Healthcare was flat to slightly up. Among the biggest companies, Meta (+4.0%), Abbott (+2.6%), Disney (+2.2%) and Microsoft (+1.9%) rose. The biggest drops were SanDisk (-11.4%), Tesla (-10.4%) and CrowdStrike (-8.2%)."},
-    {"h": "Read this with caution.", "t": "Sector, target-date and 'from peak' numbers are estimates built from fund holdings and current weights, not official fund returns. Holdings are as of September 30. This is one day of data: Wednesday and Friday's updates will show whether it was a blip or a trend."}
-  ]
+ "asOf": "2026-12-11",
+ "written": "2026-12-11",
+ "items": [
+  {
+   "h": "Tech pulled retirement accounts down this week.",
+   "t": "A typical S&P 500 index fund fell 3.1% this week. Technology is the biggest slice of that fund, about 29%, and it dropped 3.2%. Financials (down 4.6%) and Industrials (down 4.2%) also fell more than the fund overall. On a $50,000 balance, that is roughly $1,565 less than last Friday, as a rough example."
+  },
+  {
+   "h": "A calm start, then a rough Thursday.",
+   "t": "The fund was down about 1% on Monday and had clawed back to down only 0.5% by Wednesday. Then it fell 2.65% between Wednesday and Friday's close, even with a small 0.26% gain on Friday. So nearly all of the week's loss came on Thursday."
+  },
+  {
+   "h": "Zoom out: still up for the year.",
+   "t": "Even after this week, the S&P 500 fund is up 4.3% since January 1. But it is 9.5% below its high on October 6, and down about 7% over the past month."
+  },
+  {
+   "h": "A few giant companies drive most of it.",
+   "t": "The 10 biggest companies make up 39% of the fund. Nvidia alone is 8.3%, and Apple is 7.3%. Technology, chip makers and communications together are about 47% of the fund, so when tech has a bad week, most retirement accounts feel it."
+  },
+  {
+   "h": "Some big names are far below their highs.",
+   "t": "Intel and Oracle are each about 61% below their highs of the past year. Lam Research and Applied Materials are about 57-58% below, and Caterpillar about 50%. Nvidia, the fund's biggest holding, is about 47% below its high and fell 8.1% this week."
+  },
+  {
+   "h": "Did big money buy the dip? Mixed.",
+   "t": "Among 12 big names that are well off their highs, Intel stood out: 21 large investment firms added shares and only 8 cut. For AMD it was the other way, 8 buyers and 18 sellers, and most of the rest were close to even. These reports only come out every three months and run about 45 days late, so they show holdings as of September 30, not what happened this week."
+  },
+  {
+   "h": "Target-date funds: the closer to retirement, the smaller the drop.",
+   "t": "Across six fund companies, 2030 funds fell an estimated 1.5% to 1.8% this week. They hold about 50% to 63% in stocks. Funds for 2065 hold 90% to 98% in stocks and fell about 2.7% to 3.0%. For the year so far, 2030 funds are up about 2.6% to 3.2%, and 2065 funds about 4.2% to 4.6%."
+  },
+  {
+   "h": "Some bright spots.",
+   "t": "Broadcom rose 10.6% this week and Meta rose 9.8%. Cisco gained 7.4% and Netflix 6.7%. Chip stocks also bounced 4.2% on Friday. Healthcare is up 30% this year, one of the best areas."
+  },
+  {
+   "h": "Read this with caution.",
+   "t": "These numbers are estimates built from each fund's list of holdings and their weights, using holdings as of September 30, 2026. They are not official fund returns, and your own account may differ. This note reports what happened; it is not advice on what to do."
+  }
+ ]
 }
