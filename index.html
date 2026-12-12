@@ -1203,7 +1203,7 @@ else h+='<p class="rrsub" style="margin-top:6px">'+(c.q.noChange?'Says there wer
 h+='<div class="chlinks"><a href="'+esc(k.url)+'" target="_blank" rel="noopener">Read this year’s report ↗</a> · <a href="'+esc(k.prevUrl)+'" target="_blank" rel="noopener">last year’s ↗</a>'+(c.q?' · <a href="'+esc(c.q.url)+'" target="_blank" rel="noopener">latest quarterly ↗</a>':'')+'</div></div>';
 return h}
 function render(){if(!D)return;tagBar();
-var L=D.companies.filter(function(c){if(Q&&c.t.indexOf(Q)!==0&&c.n.toUpperCase().indexOf(Q)<0)return false;if(SEC&&c.sec!==SEC)return false;if(TAG&&!hasTag(c,TAG))return false;return true});
+var L=D.companies.filter(function(c){if(Q)return c.t.indexOf(Q)===0||c.n.toUpperCase().indexOf(Q)>=0;if(SEC&&c.sec!==SEC)return false;if(TAG&&!hasTag(c,TAG))return false;return true});
 if(!Q)L=L.filter(function(c){return nchg(c)>0});
 function lastd(c){return c.q&&c.q.added&&c.q.added.length&&c.q.date>c.k.date?c.q.date:c.k.date}
 L.sort(SORT==='chg'?function(a,b){return nchg(b)-nchg(a)}:SORT==='w'?function(a,b){return (b.w||0)-(a.w||0)}:function(a,b){return lastd(b).localeCompare(lastd(a))});
