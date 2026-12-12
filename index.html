@@ -362,6 +362,8 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 <button class="tab" data-view="hype">🔥 Hype Check</button>
 <button class="tab" data-view="bigmoney">💰 Big Money Research</button>
 <button class="tab" data-view="retire">🏖️ Retirement Research</button>
+<button class="tab" data-view="changes">🔍 What Changed?</button>
+<button class="tab" data-view="layoffs">📉 Layoff Tracker</button>
 <button class="tab active" data-group="ai">◆ AI / Mag 7 Webs</button>
 <button class="tab" data-view="energy">⚡ Energy Map</button>
 <button class="tab" data-view="datacenter">▣ Data Center Map</button>
@@ -1130,6 +1132,158 @@ var yr=e.target.closest('#rrbody [data-yr]');if(yr){YR=+yr.getAttribute('data-yr
 var go=e.target.closest('#rrbody [data-goto]');if(go){var tb=document.querySelector('.tab[data-view="'+go.getAttribute('data-goto')+'"]');if(tb){tb.click();window.scrollTo(0,0)}return}
 if(e.target.closest('[data-view="retire"]'))load()});
 if(location.hash==='#retire')load();
+})();
+</script>
+</div></div>
+<div id="view-changes" class="webview" style="display:none"><div style="max-width:1140px;margin:0 auto">
+<style>
+.chq{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 4px}
+.chq input,.chq select{padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font-size:14px}
+.chq input{flex:1;min-width:180px;max-width:280px;text-transform:uppercase}
+.chtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chco{border:1px solid var(--card-edge);border-radius:14px;padding:16px 18px;margin-bottom:12px;background:rgba(255,255,255,.02)}
+.chco .top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
+.chco .tk{font:700 17px var(--mono)}
+.chco .nm{color:var(--ink-dim);font-size:13.5px}
+.chco .cnt{font-size:12.5px;color:var(--ink-dim)}
+.chlist{margin:10px 0 0;padding:0;list-style:none}
+.chlist li{position:relative;padding:7px 0 7px 26px;border-top:1px solid rgba(255,255,255,.06);font-size:14px;line-height:1.45}
+.chlist li:first-child{border-top:0}
+.chlist li .ic{position:absolute;left:0;top:7px}
+.chlist li .tg{display:inline-block;margin-left:6px;font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:#7dd3fc;background:rgba(125,211,252,.1);border-radius:6px;padding:1px 6px}
+.chsub{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);margin-top:12px}
+.chlinks{margin-top:10px;font-size:12.5px}
+.chlinks a{color:#7dd3fc}
+.chmore{margin-top:4px}
+.chnew{color:#34d399}.chgone{color:#f87171}.chexp{color:#fbbf24}
+</style>
+<section class="rr rrcard rrhero">
+<div class="rrkick"><span class="dot"></span><span>What changed?</span><span class="muted" id="chasof"></span></div>
+<h1 class="rrh1">🔍 New and dropped risk warnings, in plain sight</h1>
+<p class="rrlead">Every year, companies list the things that could hurt their business in their annual report (Form 10-K). When a company <b>adds a new warning</b> or <b>quietly drops one</b>, that's worth knowing. This page compares each S&P 500 company's latest report with the year before.</p>
+<div class="rrdisc" style="margin-top:14px">⚠️ <b>Not financial advice, investment advice, or legal advice. Just opinions and thoughts.</b> A new risk warning doesn't mean something bad is happening; companies often add them for legal protection. It's a starting point for your own reading.</div>
+<div class="chtags" id="chtags"></div>
+<div class="chq">
+<input id="chq" type="search" placeholder="Search a ticker, like NVDA" aria-label="Search a ticker" autocomplete="off">
+<select id="chsec" aria-label="Filter by sector"><option value="">All sectors</option></select>
+<select id="chsort" aria-label="Sort"><option value="date">Newest reports first</option><option value="chg">Most changes first</option><option value="w">Biggest companies first</option></select>
+</div>
+</section>
+<div id="chbody"></div>
+<div class="rrcard rrfoot" id="chfoot"></div>
+</div>
+<script>
+(function(){
+var D=null,LOADED=false,TAG='',Q='',SEC='',SORT='date',SHOW=25;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function dt(d,o){if(!d)return '';return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',Object.assign({month:'short',day:'numeric',year:'numeric',timeZone:'UTC'},o||{}))}
+function cut(s,n){s=String(s);return s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'…':s}
+function nchg(c){var q=c.q&&c.q.added?c.q.added.length:0;return c.k.added.length+c.k.removed.length+c.k.reworded.length+q}
+function tagsHtml(t){return (t||[]).map(function(x){return '<span class="tg">'+esc(x)+'</span>'}).join('')}
+function hasTag(c,t){var all=c.k.added.concat(c.k.removed).concat(c.q&&c.q.added?c.q.added:[]);return all.some(function(a){return a[1].indexOf(t)>=0})||c.k.reworded.some(function(r){return r[1].indexOf(t)>=0})}
+function tagBar(){var tc=D.tagCount||{};var ks=Object.keys(tc).sort(function(a,b){return tc[b]-tc[a]}).slice(0,12);
+$('chtags').innerHTML=ks.length?'<span class="lbl" style="align-self:center;margin-right:4px">Most-added topics</span>'+['<button class="rrbtn'+(TAG===''?' on':'')+'" data-tag="">All</button>'].concat(ks.map(function(k){return '<button class="rrbtn'+(TAG===k?' on':'')+'" data-tag="'+esc(k)+'">'+esc(k)+' · '+tc[k]+'</button>'})).join(''):''}
+function card(c){var k=c.k,h='<div class="chco"><div class="top"><div><span class="tk">'+esc(c.t)+'</span> <span class="nm">'+esc(c.n)+(c.sec?' · '+esc(c.sec):'')+'</span></div><div class="cnt">'+k.prevCount+' → '+k.count+' risk warnings</div></div>';
+h+='<div class="chsub">Annual report filed '+dt(k.date)+' vs '+dt(k.prevDate)+'</div>';
+var li=[],shrank=k.count<0.6*k.prevCount,grew=k.prevCount<0.6*k.count,big=(k.added.length+k.removed.length)>24;
+var AD=grew?[]:k.added,RM=shrank?[]:k.removed;
+if(shrank||grew)h+='<p class="rrsub" style="margin-top:8px">⚠️ The risk section’s layout changed a lot this year ('+k.prevCount+' → '+k.count+' headings we could read), so we’re only showing what we’re confident about. Compare the reports directly using the links below.</p>';
+else if(big)h+='<p class="rrsub" style="margin-top:8px">📝 Big rewrite this year: '+k.added.length+' new and '+k.removed.length+' dropped headings. Showing the first few of each.</p>';
+var cap=big?6:99;
+AD.slice(0,cap).forEach(function(a){li.push('<li><span class="ic chnew">🆕</span><b class="chnew">New:</b> '+esc(cut(a[0],260))+tagsHtml(a[1])+'</li>')});
+if(AD.length>cap)li.push('<li class="rrsub">…and '+(AD.length-cap)+' more new</li>');
+RM.slice(0,cap).forEach(function(a){li.push('<li><span class="ic chgone">✂️</span><b class="chgone">Dropped:</b> '+esc(cut(a[0],260))+tagsHtml(a[1])+'</li>')});
+if(RM.length>cap)li.push('<li class="rrsub">…and '+(RM.length-cap)+' more dropped</li>');
+k.reworded.forEach(function(a){li.push('<li><span class="ic chexp">✏️</span><b class="chexp">Now also mentions '+esc(a[1].join(', '))+':</b> '+esc(cut(a[0],220))+'</li>')});
+h+=li.length?'<ul class="chlist">'+li.join('')+'</ul>':(shrank||grew)?'':'<p class="rrsub" style="margin-top:8px">No new or dropped risk warnings compared with last year.</p>';
+if(c.q){h+='<div class="chsub">Latest quarterly report filed '+dt(c.q.date)+'</div>';
+if(c.q.added&&c.q.added.length)h+='<ul class="chlist">'+c.q.added.map(function(a){return '<li><span class="ic chnew">🆕</span><b class="chnew">Added mid-year:</b> '+esc(cut(a[0],260))+tagsHtml(a[1])+'</li>'}).join('')+'</ul>';
+else h+='<p class="rrsub" style="margin-top:6px">'+(c.q.noChange?'Says there were no material changes to its risks.':'No new risk warnings added.')+'</p>'}
+h+='<div class="chlinks"><a href="'+esc(k.url)+'" target="_blank" rel="noopener">Read this year’s report ↗</a> · <a href="'+esc(k.prevUrl)+'" target="_blank" rel="noopener">last year’s ↗</a>'+(c.q?' · <a href="'+esc(c.q.url)+'" target="_blank" rel="noopener">latest quarterly ↗</a>':'')+'</div></div>';
+return h}
+function render(){if(!D)return;tagBar();
+var L=D.companies.filter(function(c){if(Q&&c.t.indexOf(Q)!==0&&c.n.toUpperCase().indexOf(Q)<0)return false;if(SEC&&c.sec!==SEC)return false;if(TAG&&!hasTag(c,TAG))return false;return true});
+if(!Q)L=L.filter(function(c){return nchg(c)>0});
+function lastd(c){return c.q&&c.q.added&&c.q.added.length&&c.q.date>c.k.date?c.q.date:c.k.date}
+L.sort(SORT==='chg'?function(a,b){return nchg(b)-nchg(a)}:SORT==='w'?function(a,b){return (b.w||0)-(a.w||0)}:function(a,b){return lastd(b).localeCompare(lastd(a))});
+var withNew=D.companies.filter(function(c){return c.k.added.length&&!(c.k.prevCount<0.6*c.k.count)}).length;
+var h='<section class="rr rrcard rrsec"><h2 style="margin-top:0">'+(TAG?'Companies with changes about <b>'+esc(TAG)+'</b>':Q?'Results for '+esc(Q):'Companies with changes')+'</h2><p class="take">'+withNew+' of '+D.count+' S&P 500 companies added at least one new risk warning in their latest annual report. Showing '+Math.min(SHOW,L.length)+' of '+L.length+'.</p>';
+h+=L.slice(0,SHOW).map(card).join('')||'<div class="rrempty">Nothing matches that yet.</div>';
+if(L.length>SHOW)h+='<div class="chmore"><button class="rrbtn" id="chmorebtn">Show 25 more <span class="ch">▾</span></button></div>';
+$('chbody').innerHTML=h+'</section>';
+$('chfoot').innerHTML='<b>How this works.</b> Risk warnings come from Item 1A ("Risk Factors") of each company’s annual report (Form 10-K) and quarterly report (Form 10-Q), filed with the SEC. We pick out each risk’s bold heading and compare it with last year’s list: "New" means no similar heading last year, "Dropped" means last year’s heading has no match this year, and "Now also mentions" means a heading was rewritten to add a topic like AI or tariffs. Matching is automatic, so a heavily reworded risk can show up as both new and dropped. Topics are tagged by keywords. Covers S&P 500 companies; a few with unusual report layouts are skipped. Updated weekly.<br><br><b>Not financial advice, investment advice, or legal advice. Just opinions and thoughts.</b>'}
+function load(){if(LOADED)return;LOADED=true;fetch('https://raw.githubusercontent.com/pshah019/ai-capital-web/main/riskdiff.json?t='+Math.floor(Date.now()/3e5)).then(function(r){return r.json()}).then(function(j){D=j;$('chasof').textContent='Updated '+dt(j.asOf);var secs={};j.companies.forEach(function(c){if(c.sec)secs[c.sec]=1});$('chsec').innerHTML='<option value="">All sectors</option>'+Object.keys(secs).sort().map(function(s){return '<option>'+esc(s)+'</option>'}).join('');render()}).catch(function(){$('chbody').innerHTML='<section class="rr rrcard rrsec"><div class="rrempty">Couldn’t load the data right now. Try again in a minute.</div></section>'})}
+document.addEventListener('click',function(e){if(!e.target.closest)return;
+var tg=e.target.closest('#chtags [data-tag]');if(tg){TAG=tg.getAttribute('data-tag');SHOW=25;render();return}
+if(e.target.closest('#chmorebtn')){SHOW+=25;var y=window.scrollY;render();window.scrollTo(0,y);return}
+if(e.target.closest('[data-view="changes"]'))load()});
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='chq'){Q=e.target.value.trim().toUpperCase();SHOW=25;render()}});
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='chsec'){SEC=e.target.value;SHOW=25;render()}if(e.target&&e.target.id==='chsort'){SORT=e.target.value;render()}});
+if(location.hash==='#changes')load();
+})();
+</script>
+</div></div>
+<div id="view-layoffs" class="webview" style="display:none"><div style="max-width:1140px;margin:0 auto">
+<style>
+.lotab{width:100%;border-collapse:collapse;font-size:14px}
+.lotab th{font:600 11px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint);text-align:left;padding:8px 8px;border-bottom:1px solid var(--card-edge)}
+.lotab td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+.lotab tr.lorow{cursor:pointer}
+.lotab tr.lorow:hover td{background:rgba(125,211,252,.05)}
+.lotab .num{text-align:right;font-family:var(--mono)}
+.lotk{font:700 14px var(--mono)}
+.lonm{color:var(--ink-dim);font-size:12.5px}
+.lodet td{background:rgba(255,255,255,.025)}
+.lofeed .it{display:grid;grid-template-columns:96px 1fr auto;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);font-size:14px;align-items:baseline}
+.lofeed .it:first-child{border-top:0}
+.lofeed .d{font:600 12px var(--mono);color:var(--ink-dim)}
+.lonew{display:inline-block;font:700 10px var(--mono);letter-spacing:.06em;color:#0b1220;background:#fbbf24;border-radius:6px;padding:1px 6px;margin-left:6px}
+.loq{padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font-size:14px;min-width:180px;max-width:280px;text-transform:uppercase}
+@media (max-width:640px){.lofeed .it{grid-template-columns:1fr}.lotab .hide-s{display:none}}
+</style>
+<section class="rr rrcard rrhero">
+<div class="rrkick"><span class="dot"></span><span>Layoff Tracker</span><span class="muted" id="loasof"></span></div>
+<h1 class="rrh1">📉 Which big companies just filed layoff notices</h1>
+<p class="rrlead">Large employers must warn the state about <b>60 days before</b> a mass layoff or closure (the WARN Act). States post these notices publicly. This page pulls them every morning and shows the ones from S&P 500 companies, including big tech and big banks.</p>
+<div class="rrdisc" style="margin-top:14px">⚠️ <b>Not financial advice, investment advice, or legal advice. Just opinions and thoughts.</b> A layoff notice can mean cost-cutting, a site closing, or a move, not necessarily trouble. Only states that publish notices online are covered.</div>
+<div class="rrstats" id="lostats"></div>
+</section>
+<div id="lobody"></div>
+<div class="rrcard rrfoot" id="lofoot"></div>
+</div>
+<script>
+(function(){
+var D=null,LOADED=false,PER='90',OPEN=null,Q='';
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function dt(d,o){if(!d)return '';return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',Object.assign({month:'short',day:'numeric',timeZone:'UTC'},o||{}))}
+function nf(n){return n==null?'—':Number(n).toLocaleString('en-US')}
+var STN={AL:'Alabama',AZ:'Arizona',CA:'California',CO:'Colorado',FL:'Florida',GA:'Georgia',IL:'Illinois',IN:'Indiana',MD:'Maryland',MI:'Michigan',MN:'Minnesota',MO:'Missouri',NC:'North Carolina',NJ:'New Jersey',NY:'New York',OH:'Ohio',OR:'Oregon',PA:'Pennsylvania',TN:'Tennessee',TX:'Texas',UT:'Utah',VA:'Virginia',WA:'Washington',WI:'Wisconsin'};
+function seg(){return '<div class="rrseg" role="group">'+[['30','Last 30 days'],['90','Last 90 days'],['365','Last year']].map(function(p){return '<button class="rrbtn'+(PER===p[0]?' on':'')+'" data-lop="'+p[0]+'">'+p[1]+'</button>'}).join('')+'</div>'}
+function stats(){var t30=D.top30||[],w30=t30.reduce(function(a,b){return a+b.jobs},0),nNew=(D.notices||[]).filter(function(x){return x.seen===D.asOf}).length,st=(D.states||[]).filter(function(s){return s.ok}).length;
+$('lostats').innerHTML=[['Companies, last 30 days',nf(t30.length)],['Workers in those notices',nf(w30)],['New notices today',nf(nNew)],['States covered',nf(st)]].map(function(s){return '<div class="rrstat"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div></div>'}).join('')}
+function board(){var L=(PER==='30'?D.top30:PER==='365'?D.top365:D.top90)||[];if(Q)L=L.filter(function(c){return c.t.indexOf(Q)===0||c.n.toUpperCase().indexOf(Q)>=0});
+var h='<section class="rr rrcard rrsec" id="lo-board"><h2 style="margin-top:0">🏢 Biggest layoff notices by company</h2><p class="take">Total workers named in each company’s notices. Tap a company to see every notice.</p><div class="ctrl" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'+seg()+'<input id="loq" class="loq" type="search" placeholder="Search a ticker" aria-label="Search a ticker" autocomplete="off" value="'+esc(Q)+'"></div>';
+if(!L.length)return h+'<div class="rrempty">No notices from tracked companies in this period'+(Q?' for that search':'')+'.</div></section>';
+h+='<table class="lotab"><thead><tr><th>Company</th><th class="num">Workers</th><th class="num hide-s">Notices</th><th class="hide-s">States</th><th>Latest</th></tr></thead><tbody>';
+L.slice(0,40).forEach(function(c){var open=OPEN===c.t;h+='<tr class="lorow" data-lot="'+esc(c.t)+'" aria-expanded="'+open+'"><td><span class="lotk">'+esc(c.t)+'</span> <span class="ch">'+(open?'▴':'▾')+'</span><div class="lonm">'+esc(c.n)+'</div></td><td class="num">'+nf(c.jobs)+'</td><td class="num hide-s">'+c.notices+'</td><td class="hide-s">'+esc(c.states.join(', '))+'</td><td>'+dt(c.latest)+'</td></tr>';
+if(open){var cut=new Date(Date.parse(D.asOf)-(+PER)*864e5).toISOString().slice(0,10);var N=D.notices.filter(function(x){return x.t===c.t&&x.notice>=cut});
+h+='<tr class="lodet"><td colspan="5">'+N.map(function(x){return '<div style="padding:4px 0">'+dt(x.notice,{year:'numeric'})+' · <b>'+esc(x.co)+'</b> · '+esc((x.city?x.city+', ':'')+(STN[x.st]||x.st))+' · '+(x.jobs!=null?nf(x.jobs)+' workers':'count not listed')+(x.eff?' · effective '+dt(x.eff,{year:'numeric'}):'')+(x.type?' · '+esc(x.type):'')+'</div>'}).join('')+'</td></tr>'}});
+return h+'</tbody></table></section>'}
+function feed(){var N=(D.notices||[]).slice(0,25);var h='<section class="rr rrcard rrsec" id="lo-feed"><h2 style="margin-top:0">🗞️ Latest notices</h2><p class="take">Newest first. <span class="lonew">NEW</span> means it showed up in today’s check.</p><div class="lofeed">';
+h+=N.map(function(x){return '<div class="it"><div class="d">'+dt(x.notice)+'</div><div><b>'+esc(x.t)+'</b> · '+esc(x.co)+(x.seen===D.asOf?'<span class="lonew">NEW</span>':'')+'<div class="lonm">'+esc((x.city?x.city+', ':'')+(STN[x.st]||x.st))+(x.eff?' · effective '+dt(x.eff,{year:'numeric'}):'')+(x.type?' · '+esc(x.type):'')+'</div></div><div class="num" style="font-family:var(--mono)">'+(x.jobs!=null?nf(x.jobs):'—')+'</div></div>'}).join('')||'<div class="rrempty">No notices yet.</div>';
+return h+'</div></section>'}
+function foot(){var S=(D.states||[]).filter(function(s){return s.ok}).map(function(s){return (STN[s.st]||s.st)+(s.newest?' (newest '+dt(s.newest)+')':'')});
+$('lofoot').innerHTML='<b>How this works.</b> Under the federal WARN Act (and some state versions), employers with 100+ workers must give about 60 days’ notice before a mass layoff or plant closing, and send that notice to the state. States publish these on their own schedules; some post within days, others update a spreadsheet a couple of times a week or less. Every morning around 5 AM Pacific we collect the lists using the open-source warn-scraper project from Big Local News, then match employer names to S&P 500 companies and their well-known subsidiaries (for example Google → Alphabet, Whole Foods → Amazon). Matching is automatic and can miss notices filed under unusual names. Worker counts are what the notice lists. States covered right now: '+esc(S.join(', ')||'none yet')+'.<br><br><b>Not financial advice, investment advice, or legal advice. Just opinions and thoughts.</b>'}
+function render(){if(!D)return;stats();$('lobody').innerHTML=board()+feed();foot()}
+function load(){if(LOADED)return;LOADED=true;fetch('https://raw.githubusercontent.com/pshah019/ai-capital-web/main/warn.json?t='+Math.floor(Date.now()/3e5)).then(function(r){return r.json()}).then(function(j){D=j;$('loasof').textContent='Checked '+dt(j.asOf,{year:'numeric'});render()}).catch(function(){$('lobody').innerHTML='<section class="rr rrcard rrsec"><div class="rrempty">The first layoff check hasn’t run yet. Check back tomorrow morning.</div></section>'})}
+document.addEventListener('click',function(e){if(!e.target.closest)return;
+var p=e.target.closest('#lobody [data-lop]');if(p){PER=p.getAttribute('data-lop');OPEN=null;var y=window.scrollY;render();window.scrollTo(0,y);return}
+var r=e.target.closest('#lobody [data-lot]');if(r){var t=r.getAttribute('data-lot');OPEN=OPEN===t?null:t;var y2=window.scrollY;render();window.scrollTo(0,y2);return}
+if(e.target.closest('[data-view="layoffs"]'))load()});
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='loq'){Q=e.target.value.trim().toUpperCase();var pos=e.target.selectionStart;render();var el=$('loq');if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(_){}}}});
+if(location.hash==='#layoffs')load();
 })();
 </script>
 </div></div>
@@ -2068,7 +2222,7 @@ window.attachActionable=function(o){
 (function(){
 const AI=['capital','nvidia','apple','microsoft','alphabet','amazon','meta','tesla'];
 let lastAi='capital';
-function showView(v){ document.body.classList.toggle('wideview', v==='news'||v==='earnings'||v==='fda'||v==='hype'||v==='bigmoney'||v==='retire');
+function showView(v){ document.body.classList.toggle('wideview', v==='news'||v==='earnings'||v==='fda'||v==='hype'||v==='bigmoney'||v==='retire'||v==='changes'||v==='layoffs');
   if(!document.getElementById('view-'+v)) v='capital';
   if(AI.includes(v)) lastAi=v;
   document.querySelectorAll('#aitabs .tab').forEach(x=>x.classList.toggle('active', x.dataset.view===v));
