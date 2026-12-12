@@ -1,0 +1,30 @@
+name: WARN probe (one-time test)
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install warn-scraper
+        run: pip install warn-scraper
+      - name: Scrape states one by one
+        run: |
+          mkdir -p out
+          for s in CA WA NY TX NJ IL GA FL VA MD CO OR PA OH MI NC AZ MN MO WI IN TN UT; do
+            echo "=== $s ==="
+            timeout 300 warn-scraper $s --data-dir out -l WARNING && echo "OK $s" || echo "FAIL $s"
+          done
+      - name: Show headers and counts
+        run: |
+          find out -name '*.csv' | sort | while read f; do
+            echo "##### $f rows=$(wc -l < "$f")"
+            head -n 3 "$f" | cut -c1-400
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warn-out
+          path: out
