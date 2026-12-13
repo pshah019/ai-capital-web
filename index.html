@@ -364,10 +364,14 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 <button class="tab" data-view="changes">🔍 What Changed?</button>
 <button class="tab" data-view="layoffs">📉 Layoff Tracker</button>
 <button class="tab active" data-group="ai">◆ AI / Mag 7 Webs</button>
-<button class="tab" data-view="energy">⚡ Energy Map</button>
-<button class="tab" data-view="datacenter">▣ Data Center Map</button>
+<button class="tab" data-group="infra">⚡ Energy / Data Center Map</button>
 <button class="tab" data-view="stocks">▤ Stock Research Data</button>
 <button class="tab" data-view="wip">🛠 Work in Progress</button>
+</div>
+<div class="tabs subtabs" id="infratabs" style="display:none">
+<button class="tab" data-view="infra">📋 Summary</button>
+<button class="tab" data-view="energy">⚡ Energy Map</button>
+<button class="tab" data-view="datacenter">▣ Data Center Map</button>
 </div>
 <div class="tabs subtabs" id="aitabs">
 <button class="tab active" data-view="capital">◆ AI Macro Web</button>
@@ -501,6 +505,78 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 <div class="stage"><svg id="net-tesla"></svg><div class="hint">Drag to rearrange · scroll / pinch to zoom · tap a circle for details</div></div>
 <footer><div><b>Sizing</b> by market cap / last valuation, approx Dec 11, 2026. <b>Sources:</b> Tesla, Samsung, TSMC, xAI &amp; partner releases; TechCrunch, CNBC, Tom's Hardware. A map, not a balance sheet. Not financial advice, investment advice, or legal advice.</div></footer>
 </div>
+<div id="view-infra" class="webview" style="display:none"><div style="max-width:1140px;margin:0 auto">
+<style>
+.infgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.infgrid{grid-template-columns:1fr}}
+.infup{padding:12px 0;border-top:1px solid rgba(255,255,255,.07)}
+.infup:first-of-type{border-top:0}
+.infup .d{font:600 11.5px var(--mono);letter-spacing:.05em;color:var(--ink-faint);text-transform:uppercase}
+.infup .w{font-weight:700;margin-top:3px}
+.infup .b{color:#c7d0e0;font-size:14px;line-height:1.5;margin-top:3px}
+.infhl{margin:0;padding-left:18px;color:#c7d0e0;font-size:14.5px;line-height:1.6}
+.infhl b{color:var(--ink)}
+</style>
+<section class="rr rrcard rrhero">
+<div class="rrkick"><span class="dot"></span><span>Energy / Data Center Map</span><span class="muted" id="infasof"></span></div>
+<h1 class="rrh1">⚡ The power and data center build-out, in one minute</h1>
+<p class="rrlead">AI needs two things in huge amounts: <b>electricity</b> and <b>buildings full of chips</b>. Here's the quick version of what we track, plus the newest updates. Use the buttons above to open the full maps.</p>
+<div class="rrstats" id="infstats"></div>
+</section>
+<section class="rr rrcard rrsec"><h2 style="margin-top:0">✨ Highlights</h2><ul class="infhl" id="infhl"></ul></section>
+<div class="infgrid">
+<section class="rr rrcard rrsec" style="width:auto"><h2 style="margin-top:0">⚡ Latest energy updates</h2><div id="infe"></div><div style="margin-top:12px"><button class="rrbtn" data-infgo="energy">Open the Energy Map <span class="ch">›</span></button></div></section>
+<section class="rr rrcard rrsec" style="width:auto"><h2 style="margin-top:0">▣ Latest data center updates</h2><div id="infd"></div><div style="margin-top:12px"><button class="rrbtn" data-infgo="datacenter">Open the Data Center Map <span class="ch">›</span></button></div></section>
+</div>
+<div class="rrcard rrfoot">Pulled automatically from the notes on the Energy Map and Data Center Map, which are refreshed weekly from company announcements, regulators and filings. Dates are when the event happened. <b>Not financial advice, investment advice, or legal advice. Just opinions and thoughts.</b></div>
+</div>
+<script>
+(function(){
+var DONE=false;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function nf(n){return Number(n).toLocaleString('en-US')}
+var MO={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Sept:8,Oct:9,Nov:10,Dec:11};
+// dated items written inside notes, e.g. "Oct 5 '26: conditional DOE loan ..."
+function events(text,who){var out=[];if(!text)return out;var re=/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.? (\d{1,2}),? (?:'(\d{2})|(20\d{2}))\s*[:—–-]\s*/g,m,hits=[];
+while((m=re.exec(text)))hits.push({i:m.index,end:re.lastIndex,mo:MO[m[1]],d:+m[2],y:m[3]?2000+(+m[3]):+m[4]});
+hits.forEach(function(h,k){var body=text.slice(h.end,k+1<hits.length?hits[k+1].i:text.length);var cut=body.search(/\.\s+(?=[A-Z])/);if(cut>40)body=body.slice(0,cut+1);body=body.trim().replace(/[;,]\s*$/,'');if(body.length>10)out.push({t:Date.UTC(h.y,h.mo,h.d),who:who,body:body})});return out}
+function words(s){return s.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(function(w){return w.length>3})}
+function same(a,b){if(Math.abs(a.t-b.t)>2*864e5)return false;var A=words(a.body),B={};words(b.body).forEach(function(w){B[w]=1});var n=0;A.forEach(function(w){if(B[w])n++});return n/Math.max(1,Math.min(A.length,Object.keys(B).length))>0.45}
+function top3(list){var now=Date.now(),L=list.filter(function(x){return x.t<=now}).sort(function(a,b){return b.t-a.t}),out=[];
+for(var i=0;i<L.length&&out.length<3;i++){if(!out.some(function(o){return same(o,L[i])}))out.push(L[i])}return out}
+function dt(t){return new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}
+function item(x){var b=x.body.length>300?x.body.slice(0,300).replace(/\s+\S*$/,'')+'…':x.body;return '<div class="infup"><div class="d">'+dt(x.t)+'</div><div class="w">'+esc(x.who)+'</div><div class="b">'+esc(b)+'</div></div>'}
+function render(){if(DONE)return;var ED,DS,DC;try{ED=ENERGY_DATA;DS=DC_SITES;DC=DC_COS}catch(e){return}DONE=true;
+var E=[],D=[];
+ED.forEach(function(c){var who=c.ticker+' · '+c.name;E=E.concat(events(c.note,who));(c.states||[]).forEach(function(s){(s.items||[]).forEach(function(it){E=E.concat(events(it.detail||'',who))})})});
+DS.forEach(function(s){D=D.concat(events(s.note,(s.owner||'')+' · '+s.n))});
+DC.forEach(function(c){D=D.concat(events(c.note||'',c.t+' · '+c.n))});
+var te=top3(E),td=top3(D);
+document.getElementById('infe').innerHTML=te.map(item).join('')||'<div class="rrempty">No dated updates yet.</div>';
+document.getElementById('infd').innerHTML=td.map(item).join('')||'<div class="rrempty">No dated updates yet.</div>';
+var newest=Math.max(te[0]?te[0].t:0,td[0]?td[0].t:0);if(newest)document.getElementById('infasof').textContent='Newest update '+dt(newest);
+// stats
+var st={};ED.forEach(function(c){(c.states||[]).forEach(function(s){if(s.st||s.state)st[s.st||s.state]=1})});
+var op=DS.filter(function(s){return s.s==='op'}).length;
+document.getElementById('infstats').innerHTML=[['Power companies tracked',nf(ED.length)],['States where they operate',nf(Object.keys(st).length)],['Data center sites mapped',nf(DS.length)],['Sites already running',nf(op)]].map(function(s){return '<div class="rrstat"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div></div>'}).join('');
+// highlights
+var bySt={},byOwn={};DS.forEach(function(s){if(s.st)bySt[s.st]=(bySt[s.st]||0)+1;var o=s.owner||'';o=o.split(/[\(\/,]/)[0].trim();if(o)byOwn[o]=(byOwn[o]||0)+1});
+function topk(o,k){return Object.keys(o).sort(function(a,b){return o[b]-o[a]}).slice(0,k)}
+var rev=ED.filter(function(c){return c.rev}).sort(function(a,b){return b.rev-a.rev}).slice(0,3);
+var hl=[];
+hl.push('Busiest data center states on the map: '+topk(bySt,3).map(function(s){return '<b>'+esc(s)+'</b> ('+bySt[s]+' sites)'}).join(', ')+'.');
+hl.push('Biggest builders by number of sites: '+topk(byOwn,3).map(function(s){return '<b>'+esc(s)+'</b> ('+byOwn[s]+')'}).join(', ')+'.');
+if(rev.length)hl.push('Largest power companies we track by yearly revenue: '+rev.map(function(c){return '<b>'+esc(c.name)+'</b>'}).join(', ')+'.');
+hl.push(nf(DS.length-op)+' of the '+nf(DS.length)+' mapped sites are still under construction or planned, which is where future power demand comes from.');
+document.getElementById('infhl').innerHTML=hl.map(function(h){return '<li>'+h+'</li>'}).join('')}
+document.addEventListener('click',function(e){if(!e.target.closest)return;
+var g=e.target.closest('[data-infgo]');if(g&&window.__showView){window.__showView(g.getAttribute('data-infgo'));window.scrollTo({top:0,behavior:'smooth'});return}
+if(e.target.closest('[data-group="infra"],[data-view="infra"]'))setTimeout(render,0)});
+function boot(){if(location.hash==='#infra')render()}
+if(document.readyState==='complete')boot();else window.addEventListener('load',boot);
+})();
+</script>
+</div></div>
 <div id="view-energy" class="webview" style="display:none">
 <p class="sub" style="margin:0 0 16px">The power layer of the AI buildout — 42 publicly traded generators, utilities, nuclear developers and grid builders mapped to the states where they operate, contract and build. Click a state to see who has what there; pick a company to light up its footprint, dollar commitments, financing structure and counterparties. Arrows of money: hyperscaler PPAs, DOE loans, rate-base capex.</p>
 <div class="controls">
@@ -2148,12 +2224,15 @@ window.attachActionable=function(o){
 /* ===== Tab switching: main row (AI / Mag 7 group, Energy, Data Center, Stocks) + AI sub-row ===== */
 (function(){
 const AI=['capital','nvidia','apple','microsoft','alphabet','amazon','meta','tesla'];
+const INFRA=['infra','energy','datacenter'];
 let lastAi='capital';
-function showView(v){ document.body.classList.toggle('wideview', v==='news'||v==='earnings'||v==='fda'||v==='bigmoney'||v==='retire'||v==='changes'||v==='layoffs');
+function showView(v){ document.body.classList.toggle('wideview', v==='news'||v==='earnings'||v==='fda'||v==='bigmoney'||v==='retire'||v==='changes'||v==='layoffs'||v==='infra');
   if(!document.getElementById('view-'+v)) v='capital';
   if(AI.includes(v)) lastAi=v;
   document.querySelectorAll('#aitabs .tab').forEach(x=>x.classList.toggle('active', x.dataset.view===v));
-  document.querySelectorAll('#maintabs .tab').forEach(x=>x.classList.toggle('active', x.dataset.group==='ai' ? AI.includes(v) : x.dataset.view===v));
+  document.querySelectorAll('#maintabs .tab').forEach(x=>x.classList.toggle('active', x.dataset.group==='ai' ? AI.includes(v) : x.dataset.group==='infra' ? INFRA.includes(v) : x.dataset.view===v));
+  document.querySelectorAll('#infratabs .tab').forEach(x=>x.classList.toggle('active', x.dataset.view===v));
+  const isub=document.getElementById('infratabs'); if(isub) isub.style.display=INFRA.includes(v)?'':'none';
   const sub=document.getElementById('aitabs'); if(sub) sub.style.display=AI.includes(v)?'':'none';
   document.querySelectorAll('.webview').forEach(el=>el.style.display='none');
   const t=document.getElementById('view-'+v); if(t) t.style.display='';
@@ -2167,6 +2246,7 @@ function showView(v){ document.body.classList.toggle('wideview', v==='news'||v==
 window.__showView=showView;
 document.querySelectorAll('.tab[data-view]').forEach(t=>t.addEventListener('click',()=>showView(t.dataset.view)));
 document.querySelectorAll('.tab[data-group="ai"]').forEach(t=>t.addEventListener('click',()=>showView(lastAi)));
+document.querySelectorAll('.tab[data-group="infra"]').forEach(t=>t.addEventListener('click',()=>showView('infra')));
 })();
 
 /* ===== Nvidia Web — self-contained, lazily initialised on first open ===== */
