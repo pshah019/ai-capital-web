@@ -1140,6 +1140,12 @@ if(location.hash==='#retire')load();
 .chq{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 4px}
 .chq input,.chq select{padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font-size:14px}
 .chq input{flex:1;min-width:180px;max-width:280px;text-transform:uppercase}
+.chq select{color-scheme:dark;background:#121a2b;color:#e5e7eb}
+.chq select option{background:#121a2b;color:#e5e7eb}
+.chtop .rk{font:700 13px var(--mono);color:var(--ink-faint);margin-right:8px}
+.chwhy{display:inline-block;font:600 11px var(--mono);letter-spacing:.04em;border-radius:7px;padding:2px 8px;margin:6px 6px 0 0}
+.chwhy.bad{color:#fecaca;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.35)}
+.chwhy.deal{color:#fde68a;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35)}
 .chtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chco{border:1px solid var(--card-edge);border-radius:14px;padding:16px 18px;margin-bottom:12px;background:rgba(255,255,255,.02)}
 .chco .top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
@@ -1174,7 +1180,39 @@ if(location.hash==='#retire')load();
 </div>
 <script>
 (function(){
-var D=null,LOADED=false,TAG='',Q='',SEC='',SORT='date',SHOW=25;
+var D=null,LOADED=false,TAG='__top',Q='',SEC='',SORT='date',SHOW=25;
+// signal rules: the company's own new wording that clearly points at stock-price pressure, or a big pending deal
+var SIG=[
+['Going-concern doubt',/going concern|substantial doubt/i,9,'bad'],
+['Bankruptcy risk',/bankrupt|chapter 11/i,8,'bad'],
+['Delisting risk',/delist|continued listing/i,7,'bad'],
+['Accounting restatement',/restat(e|ement)/i,6,'bad'],
+['Weak internal controls',/material weakness/i,6,'bad'],
+['Says stock may fall',/(market|trading) price of (our|the) (common )?(stock|shares)[^.]{0,40}(decline|fall|drop|volatil)|stock price[^.]{0,30}(decline|fall|drop)/i,5,'bad'],
+['Dilution',/dilut/i,5,'bad'],
+['Short-seller attack',/short.?sell/i,5,'bad'],
+['Debt default risk',/(default|accelerat)[^.]{0,50}(indebtedness|debt|notes|credit)|covenant/i,4,'bad'],
+['Losing a big customer',/(lose|loss of|losing)[^.]{0,40}(largest|significant|key|major|principal) customer/i,4,'bad'],
+['Deal may not close',/(merger|acquisition|transaction|deal)[^.]{0,80}(may not be completed|not be consummated|fail to (close|complete)|may be delayed|terminat)/i,4,'deal'],
+['Big deal pending',/(pending|proposed) (merger|acquisition)|merger agreement|the (merger|acquisition) (may|could|will)|(integrate|integration)[^.]{0,60}(acqui|merger)/i,3,'deal'],
+['Credit downgrade risk',/credit rating[^.]{0,40}(downgrad|lower|reduc)/i,3,'bad'],
+['Government investigation',/subpoena|wells notice|department of justice|\bdoj\b|investigation/i,3,'bad'],
+['Activist investor',/activist/i,3,'bad'],
+['Leadership change',/(chief executive|ceo|founder)[^.]{0,50}(depart|transition|succession|loss of|leave)/i,3,'bad'],
+['Big write-down risk',/impairment/i,2,'bad'],
+['Layoffs / restructuring',/restructuring|workforce reduction|layoff/i,2,'bad']];
+function daysOld(d){return (Date.parse(D.asOf)-Date.parse(d))/864e5}
+function scoreCo(c){var hits=[],seen={},sc=0;
+function scan(list,src,date){(list||[]).forEach(function(a){var h=a[0];SIG.forEach(function(r){if(r[1].test(h)){var rec=daysOld(date)<=60?1.5:daysOld(date)<=120?1.2:1;sc+=r[2]*(src==='q'?1.4:1)*rec;if(!seen[r[0]]){seen[r[0]]=r;}if(hits.indexOf(a)<0)hits.push({h:h,src:src,date:date})}})})}
+scan(c.k.added,'k',c.k.date);if(c.q)scan(c.q.added,'q',c.q.date);
+var uniqH=[],hs={};hits.forEach(function(x){if(!hs[x.h]){hs[x.h]=1;uniqH.push(x)}});
+var big=c.k.prevCount<0.6*c.k.count||c.k.count<0.6*c.k.prevCount;if(big)sc*=0.4;
+return {c:c,score:sc+Math.min(2,(c.w||0)),why:Object.keys(seen).map(function(k){return seen[k]}),hits:uniqH,last:uniqH.reduce(function(m,x){return x.date>m?x.date:m},'')}}
+function top20(){return D.companies.map(scoreCo).filter(function(x){return x.why.length}).sort(function(a,b){return b.score-a.score}).slice(0,20)}
+function topCard(x,i){var c=x.c,h='<div class="chco chtop"><div class="top"><div><span class="rk">#'+(i+1)+'</span><span class="tk">'+esc(c.t)+'</span> <span class="nm">'+esc(c.n)+(c.sec?' · '+esc(c.sec):'')+'</span></div><div class="cnt">Latest flag: '+dt(x.last)+'</div></div>';
+h+='<div>'+x.why.map(function(r){return '<span class="chwhy '+r[3]+'">'+(r[3]==='deal'?'🤝 ':'⚠️ ')+esc(r[0])+'</span>'}).join('')+'</div>';
+h+='<ul class="chlist">'+x.hits.slice(0,4).map(function(y){return '<li><span class="ic chnew">🆕</span><b class="chnew">'+(y.src==='q'?'Added mid-year ('+dt(y.date)+'):':'New in annual report ('+dt(y.date)+'):')+'</b> '+esc(cut(y.h,260))+'</li>'}).join('')+'</ul>';
+h+='<div class="chlinks"><a href="'+esc(c.k.url)+'" target="_blank" rel="noopener">Annual report ↗</a>'+(c.q?' · <a href="'+esc(c.q.url)+'" target="_blank" rel="noopener">latest quarterly ↗</a>':'')+'</div></div>';return h}
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function dt(d,o){if(!d)return '';return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',Object.assign({month:'short',day:'numeric',year:'numeric',timeZone:'UTC'},o||{}))}
@@ -1183,7 +1221,7 @@ function nchg(c){var q=c.q&&c.q.added?c.q.added.length:0;return c.k.added.length
 function tagsHtml(t){return (t||[]).map(function(x){return '<span class="tg">'+esc(x)+'</span>'}).join('')}
 function hasTag(c,t){var all=c.k.added.concat(c.k.removed).concat(c.q&&c.q.added?c.q.added:[]);return all.some(function(a){return a[1].indexOf(t)>=0})||c.k.reworded.some(function(r){return r[1].indexOf(t)>=0})}
 function tagBar(){var tc=D.tagCount||{};var ks=Object.keys(tc).sort(function(a,b){return tc[b]-tc[a]}).slice(0,12);
-$('chtags').innerHTML=ks.length?'<span class="lbl" style="align-self:center;margin-right:4px">Most-added topics</span>'+['<button class="rrbtn'+(TAG===''?' on':'')+'" data-tag="">All</button>'].concat(ks.map(function(k){return '<button class="rrbtn'+(TAG===k?' on':'')+'" data-tag="'+esc(k)+'">'+esc(k)+' · '+tc[k]+'</button>'})).join(''):''}
+$('chtags').innerHTML=ks.length?'<button class="rrbtn'+(TAG==='__top'?' on':'')+'" data-tag="__top">⭐ Top 20 most interesting</button><span class="lbl" style="align-self:center;margin:0 4px 0 8px">Most-added topics</span>'+['<button class="rrbtn'+(TAG===''?' on':'')+'" data-tag="">All</button>'].concat(ks.map(function(k){return '<button class="rrbtn'+(TAG===k?' on':'')+'" data-tag="'+esc(k)+'">'+esc(k)+' · '+tc[k]+'</button>'})).join(''):''}
 function card(c){var k=c.k,h='<div class="chco"><div class="top"><div><span class="tk">'+esc(c.t)+'</span> <span class="nm">'+esc(c.n)+(c.sec?' · '+esc(c.sec):'')+'</span></div><div class="cnt">'+k.prevCount+' → '+k.count+' risk warnings</div></div>';
 h+='<div class="chsub">Annual report filed '+dt(k.date)+' vs '+dt(k.prevDate)+'</div>';
 var li=[],shrank=k.count<0.6*k.prevCount,grew=k.prevCount<0.6*k.count,big=(k.added.length+k.removed.length)>24;
@@ -1203,6 +1241,7 @@ else h+='<p class="rrsub" style="margin-top:6px">'+(c.q.noChange?'Says there wer
 h+='<div class="chlinks"><a href="'+esc(k.url)+'" target="_blank" rel="noopener">Read this year’s report ↗</a> · <a href="'+esc(k.prevUrl)+'" target="_blank" rel="noopener">last year’s ↗</a>'+(c.q?' · <a href="'+esc(c.q.url)+'" target="_blank" rel="noopener">latest quarterly ↗</a>':'')+'</div></div>';
 return h}
 function render(){if(!D)return;tagBar();
+if(TAG==='__top'&&!Q){var T=top20();$('chbody').innerHTML='<section class="rr rrcard rrsec"><h2 style="margin-top:0">⭐ Top 20 most interesting</h2><p class="take">New risk warnings where the company’s own wording points clearly at pressure on the stock (dilution, “our stock price may decline,” a deal that might not close, going-concern doubts, restatements and similar), plus big pending deals. Ranked by how serious the wording is and how recently it was added. Risk sections only describe downside, so this list is about warning signs, not predictions.</p>'+(T.map(topCard).join('')||'<div class="rrempty">Nothing stands out right now.</div>')+'</section>';footer();return}
 var L=D.companies.filter(function(c){if(Q)return c.t.indexOf(Q)===0||c.n.toUpperCase().indexOf(Q)>=0;if(SEC&&c.sec!==SEC)return false;if(TAG&&!hasTag(c,TAG))return false;return true});
 if(!Q)L=L.filter(function(c){return nchg(c)>0});
 function lastd(c){return c.q&&c.q.added&&c.q.added.length&&c.q.date>c.k.date?c.q.date:c.k.date}
@@ -1212,7 +1251,8 @@ var h='<section class="rr rrcard rrsec"><h2 style="margin-top:0">'+(TAG?'Compani
 h+=L.slice(0,SHOW).map(card).join('')||'<div class="rrempty">Nothing matches that yet.</div>';
 if(L.length>SHOW)h+='<div class="chmore"><button class="rrbtn" id="chmorebtn">Show 25 more <span class="ch">▾</span></button></div>';
 $('chbody').innerHTML=h+'</section>';
-$('chfoot').innerHTML='<b>How this works.</b> Risk warnings come from Item 1A ("Risk Factors") of each company’s annual report (Form 10-K) and quarterly report (Form 10-Q), filed with the SEC. We pick out each risk’s bold heading and compare it with last year’s list: "New" means no similar heading last year, "Dropped" means last year’s heading has no match this year, and "Now also mentions" means a heading was rewritten to add a topic like AI or tariffs. Matching is automatic, so a heavily reworded risk can show up as both new and dropped. Topics are tagged by keywords. Covers S&P 500 companies; a few with unusual report layouts are skipped. Updated weekly.<br><br><b>Not financial advice, investment advice, or legal advice. Just opinions and thoughts.</b>'}
+footer()}
+function footer(){$('chfoot').innerHTML='<b>How this works.</b> Risk warnings come from Item 1A ("Risk Factors") of each company’s annual report (Form 10-K) and quarterly report (Form 10-Q), filed with the SEC. We pick out each risk’s bold heading and compare it with last year’s list: "New" means no similar heading last year, "Dropped" means last year’s heading has no match this year, and "Now also mentions" means a heading was rewritten to add a topic like AI or tariffs. Matching is automatic, so a heavily reworded risk can show up as both new and dropped. Topics are tagged by keywords. The Top 20 uses fixed keyword rules on the new headings (for example “dilut…”, “going concern”, “merger … may not be completed”), weighted by seriousness and how recently the warning was added; it reads the company’s own words and makes no forecast. Covers S&P 500 companies; a few with unusual report layouts are skipped.<br><br><b>Not financial advice, investment advice, or legal advice. Just opinions and thoughts.</b>'}
 function load(){if(LOADED)return;LOADED=true;fetch('https://raw.githubusercontent.com/pshah019/ai-capital-web/main/riskdiff.json?t='+Math.floor(Date.now()/3e5)).then(function(r){return r.json()}).then(function(j){D=j;$('chasof').textContent='Updated '+dt(j.asOf);var secs={};j.companies.forEach(function(c){if(c.sec)secs[c.sec]=1});$('chsec').innerHTML='<option value="">All sectors</option>'+Object.keys(secs).sort().map(function(s){return '<option>'+esc(s)+'</option>'}).join('');render()}).catch(function(){$('chbody').innerHTML='<section class="rr rrcard rrsec"><div class="rrempty">Couldn’t load the data right now. Try again in a minute.</div></section>'})}
 document.addEventListener('click',function(e){if(!e.target.closest)return;
 var tg=e.target.closest('#chtags [data-tag]');if(tg){TAG=tg.getAttribute('data-tag');SHOW=25;render();return}
