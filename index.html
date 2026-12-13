@@ -58,13 +58,13 @@ box-shadow:inset 0 0 80px rgba(0,0,0,.5)}
 svg{display:block;width:100%;height:74vh;min-height:540px;touch-action:none}
 .hint{position:absolute;left:14px;bottom:12px;font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);pointer-events:none}
 /* network elements */
-.link{fill:none;stroke-linecap:round;opacity:.62;transition:opacity .2s}
+.link{fill:none;stroke-linecap:round;opacity:.36;transition:opacity .2s}
 .link.hw{stroke:var(--hw)} .link.inv{stroke:var(--inv)} .link.svc{stroke:var(--svc)} .link.vc{stroke:var(--vc)} .link.cap{stroke:var(--cap)}
 .node circle.core{fill:#0c1322;stroke-width:2;cursor:pointer;transition:filter .2s}
 .node text{font-family:var(--mono);fill:var(--ink);paint-order:stroke;stroke:#070a11;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
 .node text.val{fill:var(--ink-dim);font-size:9.5px}
 .node:hover circle.core{filter:drop-shadow(0 0 10px rgba(231,178,74,.55))}
-.faded{opacity:.07 !important}
+.faded{opacity:.07 !important}.link.lit{opacity:.95 !important}.node text.val.minor{opacity:0;transition:opacity .2s}.node:hover text.val.minor,.node.lit text.val.minor{opacity:1}
 .faded text{opacity:.12}
 .lit{opacity:1 !important}
 .netsearch{position:absolute;top:12px;left:14px;z-index:5}
@@ -1665,21 +1665,22 @@ nodeSel.append("circle").attr("class","core")
 nodeSel.append("text").attr("class","name").attr("text-anchor","middle")
 .attr("dy",d=>d.r+13).style("font-size",d=>d.v>800?"13px":d.v>120?"11.5px":"10px")
 .style("font-weight",d=>d.v>800?"600":"500").text(d=>d.label);
-nodeSel.append("text").attr("class","val").attr("text-anchor","middle")
+nodeSel.append("text").attr("class",d=>"val"+(d.v>120?"":" minor")).attr("text-anchor","middle")
 .attr("dy",d=>d.r+25).text(d=>d.val);
 /* ---------- simulation ---------- */
 const sim = d3.forceSimulation(NODES)
 .force("link", d3.forceLink(LINKS).id(d=>d.id).distance(d=>{
 const r=(d.source.r||14)+(d.target.r||14);
-return r + (d.source.role==="market"||d.target.role==="market"?150:80);
+return r + (d.source.role==="market"||d.target.role==="market"?270:150);
 }).strength(.45))
-.force("charge", d3.forceManyBody().strength(-560))
-.force("collide", d3.forceCollide().radius(d=>d.r+16).strength(.9))
-.force("x", d3.forceX(W/2).strength(.045))
-.force("y", d3.forceY(H/2).strength(.06))
-.on("tick",ticked);
+.force("charge", d3.forceManyBody().strength(-1350).distanceMax(950))
+.force("collide", d3.forceCollide().radius(d=>Math.max(d.r+30,Math.max(String(d.label||"").length,String(d.val||"").length)*3.7+10)).strength(1).iterations(2))
+.force("x", d3.forceX(W/2).strength(.022))
+.force("y", d3.forceY(H/2).strength(.032))
+.on("tick",ticked).on("end",()=>{if(!window.__capFit){window.__capFit=1;fitView()}});
 // gentle seed so it settles pleasingly
-NODES.forEach((n,i)=>{const a=i/NODES.length*2*Math.PI;n.x=W/2+Math.cos(a)*Math.min(W,H)*0.34;n.y=H/2+Math.sin(a)*Math.min(W,H)*0.34;});
+NODES.forEach((n,i)=>{const a=i/NODES.length*2*Math.PI;n.x=W/2+Math.cos(a)*Math.min(W,H)*0.55;n.y=H/2+Math.sin(a)*Math.min(W,H)*0.55;});
+function fitView(dur){const ns=NODES.filter(n=>isFinite(n.x));if(!ns.length||!svg.node().__zb)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ns.forEach(n=>{const p=(n.r||14)+44;x0=Math.min(x0,n.x-p);x1=Math.max(x1,n.x+p);y0=Math.min(y0,n.y-p);y1=Math.max(y1,n.y+p+22)});const k=Math.max(.35,Math.min(1.15,W/(x1-x0),H/(y1-y0)));svg.transition().duration(dur==null?700:dur).call(svg.node().__zb.transform,d3.zoomIdentity.translate(W/2-k*(x0+x1)/2,H/2-k*(y0+y1)/2).scale(k))}
 function curvedPath(d){
 const s=d.source,t=d.target;
 let dx=t.x-s.x, dy=t.y-s.y, len=Math.hypot(dx,dy)||1;
@@ -2053,12 +2054,11 @@ window.__macroX={onHook,exposureOf,FLOWS,MILESTONES};
 /* ---------- reset / resize ---------- */
 document.getElementById("reset").addEventListener("click",()=>{
 clearFocus();closePanel();
-svg.transition().duration(450).call((svg.node().__zb||d3.zoom()).transform, d3.zoomIdentity);
-sim.alpha(.6).restart();
+sim.alpha(.6).restart();setTimeout(()=>fitView(),1600);
 });
 addEventListener("resize",()=>{
 W=svg.node().clientWidth;H=svg.node().clientHeight;svg.attr("viewBox",[0,0,W,H]);
-sim.force("x",d3.forceX(W/2).strength(.045)).force("y",d3.forceY(H/2).strength(.06)).alpha(.3).restart();
+sim.force("x",d3.forceX(W/2).strength(.022)).force("y",d3.forceY(H/2).strength(.032)).alpha(.3).restart();
 });
 </script>
 <script>
