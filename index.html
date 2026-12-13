@@ -1183,15 +1183,15 @@ if(location.hash==='#retire')load();
 var D=null,LOADED=false,TAG='__top',Q='',SEC='',SORT='date',SHOW=25;
 // signal rules: the company's own new wording that clearly points at stock-price pressure, or a big pending deal
 var SIG=[
-['Going-concern doubt',/going concern|substantial doubt/i,9,'bad'],
-['Bankruptcy risk',/bankrupt|chapter 11/i,8,'bad'],
+['Going-concern doubt',/going concern|substantial doubt/i,9,'bad',/customer|tenant|borrower|participant|counterpart|supplier|operator|third.part|vendor|partner|forward sale|lessee|franchisee|client|insurer/i],
+['Bankruptcy risk',/bankrupt|chapter 11/i,8,'bad',/customer|tenant|borrower|participant|counterpart|supplier|operator|third.part|vendor|partner|forward sale|lessee|franchisee|client|insurer/i],
 ['Delisting risk',/delist|continued listing/i,7,'bad'],
 ['Accounting restatement',/restat(e|ement)/i,6,'bad'],
 ['Weak internal controls',/material weakness/i,6,'bad'],
 ['Says stock may fall',/(market|trading) price of (our|the) (common )?(stock|shares)[^.]{0,40}(decline|fall|drop|volatil)|stock price[^.]{0,30}(decline|fall|drop)/i,5,'bad'],
 ['Dilution',/dilut/i,5,'bad'],
 ['Short-seller attack',/short.?sell/i,5,'bad'],
-['Debt default risk',/(default|accelerat)[^.]{0,50}(indebtedness|debt|notes|credit)|covenant/i,4,'bad'],
+['Debt default risk',/(default|accelerat)[^.]{0,50}(indebtedness|debt|notes|credit)|covenant/i,4,'bad',/customer|tenant|borrower|participant|counterpart|supplier|operator|third.part|vendor|partner|forward sale|lessee|franchisee|client|insurer/i],
 ['Losing a big customer',/(lose|loss of|losing)[^.]{0,40}(largest|significant|key|major|principal) customer/i,4,'bad'],
 ['Deal may not close',/(merger|acquisition|transaction|deal)[^.]{0,80}(may not be completed|not be consummated|fail to (close|complete)|may be delayed|terminat)/i,4,'deal'],
 ['Big deal pending',/(pending|proposed) (merger|acquisition)|merger agreement|the (merger|acquisition) (may|could|will)|(integrate|integration)[^.]{0,60}(acqui|merger)/i,3,'deal'],
@@ -1203,7 +1203,7 @@ var SIG=[
 ['Layoffs / restructuring',/restructuring|workforce reduction|layoff/i,2,'bad']];
 function daysOld(d){return (Date.parse(D.asOf)-Date.parse(d))/864e5}
 function scoreCo(c){var hits=[],seen={},sc=0;
-function scan(list,src,date){(list||[]).forEach(function(a){var h=a[0];SIG.forEach(function(r){if(r[1].test(h)){var rec=daysOld(date)<=60?1.5:daysOld(date)<=120?1.2:1;sc+=r[2]*(src==='q'?1.4:1)*rec;if(!seen[r[0]]){seen[r[0]]=r;}if(hits.indexOf(a)<0)hits.push({h:h,src:src,date:date})}})})}
+function scan(list,src,date){(list||[]).forEach(function(a){var h=a[0];SIG.forEach(function(r){if(r[1].test(h)&&!(r[4]&&r[4].test(h))){var rec=daysOld(date)<=60?1.5:daysOld(date)<=120?1.2:1;sc+=r[2]*(src==='q'?1.4:1)*rec;if(!seen[r[0]]){seen[r[0]]=r;}if(hits.indexOf(a)<0)hits.push({h:h,src:src,date:date})}})})}
 scan(c.k.added,'k',c.k.date);if(c.q)scan(c.q.added,'q',c.q.date);
 var uniqH=[],hs={};hits.forEach(function(x){if(!hs[x.h]){hs[x.h]=1;uniqH.push(x)}});
 var big=c.k.prevCount<0.6*c.k.count||c.k.count<0.6*c.k.prevCount;if(big)sc*=0.4;
