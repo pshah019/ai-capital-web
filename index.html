@@ -1639,7 +1639,7 @@ defs.append("marker")
 .append("path").attr("d","M0,-4L9,0L0,4Z").attr("fill",c.color).attr("opacity",.9);
 });
 const root = svg.append("g");
-svg.call(svg.node().__zb=d3.zoom().scaleExtent([0.35,3.2]).on("zoom",ev=>root.attr("transform",ev.transform)));
+svg.call(svg.node().__zb=d3.zoom().scaleExtent([0.35,3.2]).on("zoom",ev=>{root.attr("transform",ev.transform);if(ev.sourceEvent)window.__capUser=true}));
 const linkSel = root.append("g").selectAll("path")
 .data(LINKS).join("path")
 .attr("class",d=>"link "+d.cat)
@@ -1651,7 +1651,7 @@ const linkSel = root.append("g").selectAll("path")
 const nodeSel = root.append("g").selectAll("g")
 .data(NODES).join("g").attr("class","node")
 .call(d3.drag()
-.on("start",(ev,d)=>{if(!ev.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;})
+.on("start",(ev,d)=>{window.__capUser=true;if(!ev.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;})
 .on("drag",(ev,d)=>{d.fx=ev.x;d.fy=ev.y;})
 .on("end",(ev,d)=>{if(!ev.active)sim.alphaTarget(0);d.fx=null;d.fy=null;}))
 .on("click",(ev,d)=>{ev.stopPropagation();focusNode(d);openPanel(d);})
@@ -1671,16 +1671,17 @@ nodeSel.append("text").attr("class",d=>"val"+(d.v>120?"":" minor")).attr("text-a
 const sim = d3.forceSimulation(NODES)
 .force("link", d3.forceLink(LINKS).id(d=>d.id).distance(d=>{
 const r=(d.source.r||14)+(d.target.r||14);
-return r + (d.source.role==="market"||d.target.role==="market"?270:150);
+return r + (d.source.role==="market"||d.target.role==="market"?220:115);
 }).strength(.45))
-.force("charge", d3.forceManyBody().strength(-1350).distanceMax(950))
-.force("collide", d3.forceCollide().radius(d=>Math.max(d.r+30,Math.max(String(d.label||"").length,String(d.val||"").length)*3.7+10)).strength(1).iterations(2))
-.force("x", d3.forceX(W/2).strength(.022))
-.force("y", d3.forceY(H/2).strength(.032))
-.on("tick",ticked).on("end",()=>{if(!window.__capFit){window.__capFit=1;fitView()}});
+.force("charge", d3.forceManyBody().strength(-950).distanceMax(800))
+.force("collide", d3.forceCollide().radius(d=>Math.max(d.r+24,Math.max(String(d.label||"").length,String(d.val||"").length)*3.3+8)).strength(1).iterations(2))
+.force("x", d3.forceX(W/2).strength(.012))
+.force("y", d3.forceY(H/2).strength(.07))
+.on("tick",ticked).on("end",()=>{if(!window.__capUser)fitView()});
 // gentle seed so it settles pleasingly
 NODES.forEach((n,i)=>{const a=i/NODES.length*2*Math.PI;n.x=W/2+Math.cos(a)*Math.min(W,H)*0.55;n.y=H/2+Math.sin(a)*Math.min(W,H)*0.55;});
-function fitView(dur){const ns=NODES.filter(n=>isFinite(n.x));if(!ns.length||!svg.node().__zb)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ns.forEach(n=>{const p=(n.r||14)+44;x0=Math.min(x0,n.x-p);x1=Math.max(x1,n.x+p);y0=Math.min(y0,n.y-p);y1=Math.max(y1,n.y+p+22)});const k=Math.max(.35,Math.min(1.15,W/(x1-x0),H/(y1-y0)));svg.transition().duration(dur==null?700:dur).call(svg.node().__zb.transform,d3.zoomIdentity.translate(W/2-k*(x0+x1)/2,H/2-k*(y0+y1)/2).scale(k))}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest('[data-group="ai"],[data-view="capital"]'))setTimeout(()=>{if(!window.__capUser)fitView(0)},90)});
+function fitView(dur){const ns=NODES.filter(n=>isFinite(n.x));if(!ns.length||!svg.node().__zb)return;const cw=svg.node().clientWidth,ch=svg.node().clientHeight;if(!cw||!ch)return;if(cw!==W||ch!==H){W=cw;H=ch;svg.attr("viewBox",[0,0,W,H]);}let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ns.forEach(n=>{const p=(n.r||14)+44;x0=Math.min(x0,n.x-p);x1=Math.max(x1,n.x+p);y0=Math.min(y0,n.y-p);y1=Math.max(y1,n.y+p+22)});const k=Math.max(.65,Math.min(1.15,W/(x1-x0),H/(y1-y0)));svg.transition().duration(dur==null?700:dur).call(svg.node().__zb.transform,d3.zoomIdentity.translate(W/2-k*(x0+x1)/2,H/2-k*(y0+y1)/2).scale(k))}
 function curvedPath(d){
 const s=d.source,t=d.target;
 let dx=t.x-s.x, dy=t.y-s.y, len=Math.hypot(dx,dy)||1;
@@ -2054,11 +2055,11 @@ window.__macroX={onHook,exposureOf,FLOWS,MILESTONES};
 /* ---------- reset / resize ---------- */
 document.getElementById("reset").addEventListener("click",()=>{
 clearFocus();closePanel();
-sim.alpha(.6).restart();setTimeout(()=>fitView(),1600);
+window.__capUser=false;sim.alpha(.6).restart();
 });
 addEventListener("resize",()=>{
 W=svg.node().clientWidth;H=svg.node().clientHeight;svg.attr("viewBox",[0,0,W,H]);
-sim.force("x",d3.forceX(W/2).strength(.022)).force("y",d3.forceY(H/2).strength(.032)).alpha(.3).restart();
+sim.force("x",d3.forceX(W/2).strength(.012)).force("y",d3.forceY(H/2).strength(.07)).alpha(.3).restart();
 });
 </script>
 <script>
