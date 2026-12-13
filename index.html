@@ -362,7 +362,6 @@ function mixText(arr,max){ const m=new Map(); arr.forEach(t=>m.set(t,(m.get(t)||
 <button class="tab" data-view="bigmoney">💰 Big Money Research</button>
 <button class="tab" data-view="retire">🏖️ Retirement Research</button>
 <button class="tab" data-view="changes">🧭 Thesis Check</button>
-<button class="tab" data-view="layoffs">📉 Layoff Tracker</button>
 <button class="tab active" data-group="ai">◆ AI / Mag 7 Webs</button>
 <button class="tab" data-group="infra">⚡ Energy / Data Center Map</button>
 <button class="tab" data-view="stocks">▤ Stock Research Data</button>
@@ -1223,69 +1222,6 @@ if(e.target.closest('[data-view="changes"]'))load()});
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='chq'){Q=e.target.value.trim().toUpperCase();SHOW=25;render()}});
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='chsec'){SEC=e.target.value;SHOW=25;render()}if(e.target&&e.target.id==='chsort'){SORT=e.target.value;render()}});
 if(location.hash==='#changes')load();
-})();
-</script>
-</div></div>
-<div id="view-layoffs" class="webview" style="display:none"><div style="max-width:1140px;margin:0 auto">
-<style>
-.lotab{width:100%;border-collapse:collapse;font-size:14px}
-.lotab th{font:600 11px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint);text-align:left;padding:8px 8px;border-bottom:1px solid var(--card-edge)}
-.lotab td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
-.lotab tr.lorow{cursor:pointer}
-.lotab tr.lorow:hover td{background:rgba(125,211,252,.05)}
-.lotab .num{text-align:right;font-family:var(--mono)}
-.lotk{font:700 14px var(--mono)}
-.lonm{color:var(--ink-dim);font-size:12.5px}
-.lodet td{background:rgba(255,255,255,.025)}
-.lofeed .it{display:grid;grid-template-columns:96px 1fr auto;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);font-size:14px;align-items:baseline}
-.lofeed .it:first-child{border-top:0}
-.lofeed .d{font:600 12px var(--mono);color:var(--ink-dim)}
-.lonew{display:inline-block;font:700 10px var(--mono);letter-spacing:.06em;color:#0b1220;background:#fbbf24;border-radius:6px;padding:1px 6px;margin-left:6px}
-.loq{padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font-size:14px;min-width:180px;max-width:280px;text-transform:uppercase}
-@media (max-width:640px){.lofeed .it{grid-template-columns:1fr}.lotab .hide-s{display:none}}
-</style>
-<section class="rr rrcard rrhero">
-<div class="rrkick"><span class="dot"></span><span>Layoff Tracker</span><span class="muted" id="loasof"></span></div>
-<h1 class="rrh1">📉 Which big companies just filed layoff notices</h1>
-<p class="rrlead">Large employers must warn the state about <b>60 days before</b> a mass layoff or closure (the WARN Act). States post these notices publicly. This page pulls them every morning and shows the ones from S&P 500 companies, including big tech and big banks.</p>
-<div class="rrdisc" style="margin-top:14px">⚠️ <b>Not financial advice, investment advice, or legal advice. Just opinions and thoughts.</b> A layoff notice can mean cost-cutting, a site closing, or a move, not necessarily trouble. Only states that publish notices online are covered.</div>
-<div class="rrstats" id="lostats"></div>
-</section>
-<div id="lobody"></div>
-<div class="rrcard rrfoot" id="lofoot"></div>
-</div>
-<script>
-(function(){
-var D=null,LOADED=false,PER='90',OPEN=null,Q='';
-function $(i){return document.getElementById(i)}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function dt(d,o){if(!d)return '';return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',Object.assign({month:'short',day:'numeric',timeZone:'UTC'},o||{}))}
-function nf(n){return n==null?'—':Number(n).toLocaleString('en-US')}
-var STN={AL:'Alabama',AZ:'Arizona',CA:'California',CO:'Colorado',FL:'Florida',GA:'Georgia',IL:'Illinois',IN:'Indiana',MD:'Maryland',MI:'Michigan',MN:'Minnesota',MO:'Missouri',NC:'North Carolina',NJ:'New Jersey',NY:'New York',OH:'Ohio',OR:'Oregon',PA:'Pennsylvania',TN:'Tennessee',TX:'Texas',UT:'Utah',VA:'Virginia',WA:'Washington',WI:'Wisconsin'};
-function seg(){return '<div class="rrseg" role="group">'+[['30','Last 30 days'],['90','Last 90 days'],['365','Last year']].map(function(p){return '<button class="rrbtn'+(PER===p[0]?' on':'')+'" data-lop="'+p[0]+'">'+p[1]+'</button>'}).join('')+'</div>'}
-function stats(){var t30=D.top30||[],w30=t30.reduce(function(a,b){return a+b.jobs},0),nNew=(D.notices||[]).filter(function(x){return x.seen===D.asOf}).length,st=(D.states||[]).filter(function(s){return s.ok}).length;
-$('lostats').innerHTML=[['Companies, last 30 days',nf(t30.length)],['Workers in those notices',nf(w30)],['New notices today',nf(nNew)],['States covered',nf(st)]].map(function(s){return '<div class="rrstat"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div></div>'}).join('')}
-function board(){var L=(PER==='30'?D.top30:PER==='365'?D.top365:D.top90)||[];if(Q)L=L.filter(function(c){return c.t.indexOf(Q)===0||c.n.toUpperCase().indexOf(Q)>=0});
-var h='<section class="rr rrcard rrsec" id="lo-board"><h2 style="margin-top:0">🏢 Biggest layoff notices by company</h2><p class="take">Total workers named in each company’s notices. Tap a company to see every notice.</p><div class="ctrl" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'+seg()+'<input id="loq" class="loq" type="search" placeholder="Search a ticker" aria-label="Search a ticker" autocomplete="off" value="'+esc(Q)+'"></div>';
-if(!L.length)return h+'<div class="rrempty">No notices from tracked companies in this period'+(Q?' for that search':'')+'.</div></section>';
-h+='<table class="lotab"><thead><tr><th>Company</th><th class="num">Workers</th><th class="num hide-s">Notices</th><th class="hide-s">States</th><th>Latest</th></tr></thead><tbody>';
-L.slice(0,40).forEach(function(c){var open=OPEN===c.t;h+='<tr class="lorow" data-lot="'+esc(c.t)+'" aria-expanded="'+open+'"><td><span class="lotk">'+esc(c.t)+'</span> <span class="ch">'+(open?'▴':'▾')+'</span><div class="lonm">'+esc(c.n)+'</div></td><td class="num">'+nf(c.jobs)+'</td><td class="num hide-s">'+c.notices+'</td><td class="hide-s">'+esc(c.states.join(', '))+'</td><td>'+dt(c.latest)+'</td></tr>';
-if(open){var cut=new Date(Date.parse(D.asOf)-(+PER)*864e5).toISOString().slice(0,10);var N=D.notices.filter(function(x){return x.t===c.t&&x.notice>=cut});
-h+='<tr class="lodet"><td colspan="5">'+N.map(function(x){return '<div style="padding:4px 0">'+dt(x.notice,{year:'numeric'})+' · <b>'+esc(x.co)+'</b> · '+esc((x.city?x.city+', ':'')+(STN[x.st]||x.st))+' · '+(x.jobs!=null?nf(x.jobs)+' workers':'count not listed')+(x.eff?' · effective '+dt(x.eff,{year:'numeric'}):'')+(x.type?' · '+esc(x.type):'')+'</div>'}).join('')+'</td></tr>'}});
-return h+'</tbody></table></section>'}
-function feed(){var N=(D.notices||[]).slice(0,25);var h='<section class="rr rrcard rrsec" id="lo-feed"><h2 style="margin-top:0">🗞️ Latest notices</h2><p class="take">Newest first. <span class="lonew">NEW</span> means it showed up in today’s check.</p><div class="lofeed">';
-h+=N.map(function(x){return '<div class="it"><div class="d">'+dt(x.notice)+'</div><div><b>'+esc(x.t)+'</b> · '+esc(x.co)+(x.seen===D.asOf?'<span class="lonew">NEW</span>':'')+'<div class="lonm">'+esc((x.city?x.city+', ':'')+(STN[x.st]||x.st))+(x.eff?' · effective '+dt(x.eff,{year:'numeric'}):'')+(x.type?' · '+esc(x.type):'')+'</div></div><div class="num" style="font-family:var(--mono)">'+(x.jobs!=null?nf(x.jobs):'—')+'</div></div>'}).join('')||'<div class="rrempty">No notices yet.</div>';
-return h+'</div></section>'}
-function foot(){var S=(D.states||[]).filter(function(s){return s.ok}).map(function(s){return (STN[s.st]||s.st)+(s.newest?' (newest '+dt(s.newest)+')':'')});
-$('lofoot').innerHTML='<b>How this works.</b> Under the federal WARN Act (and some state versions), employers with 100+ workers must give about 60 days’ notice before a mass layoff or plant closing, and send that notice to the state. States publish these on their own schedules; some post within days, others update a spreadsheet a couple of times a week or less. Every morning around 5 AM Pacific we collect the lists using the open-source warn-scraper project from Big Local News, then match employer names to S&P 500 companies and their well-known subsidiaries (for example Google → Alphabet, Whole Foods → Amazon). Matching is automatic and can miss notices filed under unusual names. Worker counts are what the notice lists. States covered right now: '+esc(S.join(', ')||'none yet')+'.<br><br><b>Not financial advice, investment advice, or legal advice. Just opinions and thoughts.</b>'}
-function render(){if(!D)return;stats();$('lobody').innerHTML=board()+feed();foot()}
-function load(){if(LOADED)return;LOADED=true;fetch('https://raw.githubusercontent.com/pshah019/ai-capital-web/main/warn.json?t='+Math.floor(Date.now()/3e5)).then(function(r){return r.json()}).then(function(j){D=j;$('loasof').textContent='Checked '+dt(j.asOf,{year:'numeric'});render()}).catch(function(){$('lobody').innerHTML='<section class="rr rrcard rrsec"><div class="rrempty">The first layoff check hasn’t run yet. Check back tomorrow morning.</div></section>'})}
-document.addEventListener('click',function(e){if(!e.target.closest)return;
-var p=e.target.closest('#lobody [data-lop]');if(p){PER=p.getAttribute('data-lop');OPEN=null;var y=window.scrollY;render();window.scrollTo(0,y);return}
-var r=e.target.closest('#lobody [data-lot]');if(r){var t=r.getAttribute('data-lot');OPEN=OPEN===t?null:t;var y2=window.scrollY;render();window.scrollTo(0,y2);return}
-if(e.target.closest('[data-view="layoffs"]'))load()});
-document.addEventListener('input',function(e){if(e.target&&e.target.id==='loq'){Q=e.target.value.trim().toUpperCase();var pos=e.target.selectionStart;render();var el=$('loq');if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(_){}}}});
-if(location.hash==='#layoffs')load();
 })();
 </script>
 </div></div>
@@ -2226,7 +2162,7 @@ window.attachActionable=function(o){
 const AI=['capital','nvidia','apple','microsoft','alphabet','amazon','meta','tesla'];
 const INFRA=['infra','energy','datacenter'];
 let lastAi='capital';
-function showView(v){ document.body.classList.toggle('wideview', v==='news'||v==='earnings'||v==='fda'||v==='bigmoney'||v==='retire'||v==='changes'||v==='layoffs'||v==='infra');
+function showView(v){ document.body.classList.toggle('wideview', v==='news'||v==='earnings'||v==='fda'||v==='bigmoney'||v==='retire'||v==='changes'||v==='infra');
   if(!document.getElementById('view-'+v)) v='capital';
   if(AI.includes(v)) lastAi=v;
   document.querySelectorAll('#aitabs .tab').forEach(x=>x.classList.toggle('active', x.dataset.view===v));
