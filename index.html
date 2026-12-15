@@ -4938,7 +4938,7 @@ function renderUp(){
   if(!up) return;
   if(!EVENTS){ up.innerHTML='<div class="chg">Coming up</div><div class="cheatempty">Loading this week\'s schedule…</div>'; return; }
   const now=Date.now();
-  const ev=EVENTS.filter(e=>(e.imp==='High'||e.imp==='Medium'||(e.imp==='Holiday'&&e.c==='USD'))&&e.t>=now-90*60e3).sort((a,b)=>a.t-b.t);
+  const ev=EVENTS.filter(e=>e.c==='USD'&&e.t>=now-90*60e3).sort((a,b)=>a.t-b.t);
   if(!ev.length){ up.innerHTML='<div class="chg">Coming up</div><div class="cheatempty">That\'s it for this week\'s scheduled releases. Next week\'s schedule appears here on Sunday; the glossary is below.</div>'; return; }
   let day='', html='<div class="chg">Coming up · in calendar order</div>';
   ev.forEach(e=>{ const d=new Date(e.t), dl=d.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
