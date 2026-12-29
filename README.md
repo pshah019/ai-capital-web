@@ -68,7 +68,7 @@ schema_stocks.sql        Scan and watchlist tables and policies
 vercel.json              Function limits and ignore command
 ```
 
-Unused, left from removed tabs: `hype.json`, `hype-history.json`, `scripts/hype.mjs`, `scripts/warn.mjs`, `.github/workflows/hype.yml`, `.github/workflows/warn-probe.yml`. `hype.yml` still runs on a schedule.
+Unused, left from removed tabs: `hype.json`, `hype-history.json`, `scripts/hype.mjs`, `scripts/warn.mjs`, `.github/workflows/hype.yml`, `.github/workflows/warn-probe.yml`. Both workflows are manual only.
 
 ## Local development
 
@@ -81,7 +81,7 @@ vercel link
 vercel dev
 ```
 
-There is no install or build step. For database features, put the variables below in `.env.local`. The repo has no `.gitignore`, so add one covering `.env*` and `.vercel` before you commit.
+There is no install or build step. For database features, put the variables below in `.env.local`, which `.gitignore` keeps out of commits.
 
 Tabs can be opened by hash, for example `/#news`, `/#bigmoney`, `/#retire`, `/#changes`, or `/#stocks`.
 
@@ -220,7 +220,7 @@ Update `ret-holdings.json` before `riskdiff.json`; Thesis Check takes its compan
 3. Replace `ai-capital-web.vercel.app` in `schema_news.sql` **before running it**, and in the user agent in `api/news.js`.
 4. Create a Supabase project and run both schema files.
 5. Import the repo into Vercel and set both environment variables.
-6. Enable GitHub Actions, and disable `Hype Check refresh`.
+6. Enable GitHub Actions.
 7. Optional: fork [earnings-calendar-2026](https://github.com/pshah019/earnings-calendar-2026) and replace its URLs in `index.html`.
 
 Find what is left to change:
